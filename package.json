@@ -12,10 +12,13 @@
     "android:production": "react-native run-android --mode productionDebug --active-arch-only",
     "android:production:assemble": "cd android && ./gradlew assembleProductionRelease",
     "android:production:bundle": "cd android && ./gradlew bundleProductionRelease",
+    "android:ci": "cd android && ./gradlew assembleStagingRelease --no-daemon",
     "ios": "react-native run-ios",
     "lint": "eslint App.tsx src __tests__",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "ci:mobile": "npm run typecheck && npm run lint && npm test -- --runInBand",
+    "ci:policy": "node scripts/ci/validate-pr-ci.js && node --test scripts/ci/*.test.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -62,5 +65,10 @@
     "react-native-asset": "^2.3.0",
     "react-test-renderer": "19.2.3",
     "typescript": "~6.0.3"
-  }
+  },
+  "engines": {
+    "node": ">=24.15.0 <25",
+    "npm": ">=11.12.1 <12"
+  },
+  "packageManager": "npm@11.12.1"
 }

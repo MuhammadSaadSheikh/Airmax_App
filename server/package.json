@@ -20,7 +20,8 @@
     "db:deploy:verify": "node scripts/database/verify.js",
     "db:backup:evidence:validate": "node scripts/database/validate-backup-evidence.js",
     "test:database": "node --test test/database-schema.test.js",
-    "test": "npm run build && node --test test/*.test.js"
+    "test": "npm run build && node --test test/*.test.js",
+    "ci:check": "npm run typecheck && npm run lint && npm run format:check && npm run prisma:validate && npm run prisma:generate && npm test"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.11",
@@ -50,5 +51,10 @@
     "jsonc-parser": "^3.3.1",
     "prisma": "^6.19.1",
     "typescript": "~6.0.3"
-  }
+  },
+  "engines": {
+    "node": ">=24.15.0 <25",
+    "npm": ">=11.12.1 <12"
+  },
+  "packageManager": "npm@11.12.1"
 }
