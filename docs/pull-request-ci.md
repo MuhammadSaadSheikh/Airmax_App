@@ -94,7 +94,8 @@ These settings cannot be enforced by repository files alone and must be verified
 ## Deferred gates
 
 - Mobile and admin Prettier enforcement waits for a dedicated formatting-debt cleanup.
-- Dependency advisory submission, secret scanning, SAST, SBOM generation, and provenance
-  attestations require separate security/privacy approval and configuration.
+- Dependency advisory submission, secret scanning, SAST, and production provenance
+  attestations require separate security/privacy approval and configuration. SBOM generation is
+  owned by the separate manual Artifact Foundation workflow and remains outside pull-request CI.
 - Production Android/iOS signing, store artifacts, deployments, and database migration commands
   remain outside pull-request CI.

@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://airmax.invalid/schemas/release-manifest.schema.json",
+  "title": "AIRMAX sanitized release manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "release",
+    "build",
+    "artifacts",
+    "sboms",
+    "constraints"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "sourceSha", "sourceRef", "repository"],
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        },
+        "sourceSha": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+        "sourceRef": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "repository": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "workflow",
+        "runId",
+        "runNumber",
+        "runAttempt",
+        "createdAt"
+      ],
+      "properties": {
+        "provider": { "enum": ["github-actions", "local"] },
+        "workflow": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "runId": { "type": ["string", "null"], "pattern": "^[0-9]+$" },
+        "runNumber": { "type": ["string", "null"], "pattern": "^[0-9]+$" },
+        "runAttempt": { "type": ["string", "null"], "pattern": "^[0-9]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "component",
+          "kind",
+          "file",
+          "sha256",
+          "size",
+          "mediaType",
+          "environment",
+          "signing",
+          "productionReady"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "component": {
+            "enum": ["backend", "admin", "android", "ios", "foundation"]
+          },
+          "kind": { "type": "string", "minLength": 1 },
+          "file": { "type": "string", "pattern": "^files/[a-zA-Z0-9._/-]+$" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "size": { "type": "integer", "minimum": 1 },
+          "mediaType": { "type": "string", "minLength": 1 },
+          "environment": { "type": "string", "minLength": 1 },
+          "signing": {
+            "enum": ["not-applicable", "unsigned", "development", "production"]
+          },
+          "productionReady": { "type": "boolean" }
+        }
+      }
+    },
+    "sboms": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "component",
+          "format",
+          "specVersion",
+          "file",
+          "sha256",
+          "size"
+        ],
+        "properties": {
+          "component": { "enum": ["backend", "admin", "android", "ios"] },
+          "format": { "const": "CycloneDX" },
+          "specVersion": { "const": "1.6" },
+          "file": {
+            "type": "string",
+            "pattern": "^files/[a-zA-Z0-9._/-]+\\.cdx\\.json$"
+          },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "size": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["externalPublished", "productionSigningUsed", "deployable"],
+      "properties": {
+        "externalPublished": { "const": false },
+        "productionSigningUsed": { "const": false },
+        "deployable": { "const": false }
+      }
+    }
+  }
+}

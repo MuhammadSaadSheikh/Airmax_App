@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "status": "foundation-only",
+  "authoritativeStorageConfigured": false,
+  "externalPublicationEnabled": false,
+  "retention": {
+    "provider": "github-actions",
+    "days": 14,
+    "authoritative": false
+  },
+  "artifacts": [
+    {
+      "id": "backend-runtime",
+      "component": "backend",
+      "ownerRole": "Backend release owner",
+      "filePattern": "^airmax-backend-[a-zA-Z0-9._-]+\\.tar\\.gz$",
+      "kind": "runtime-archive",
+      "mediaType": "application/gzip",
+      "environment": "runtime-configured",
+      "signing": "not-applicable",
+      "productionReady": false,
+      "requiredInFoundationRun": true
+    },
+    {
+      "id": "admin-server",
+      "component": "admin",
+      "ownerRole": "Admin release owner",
+      "filePattern": "^airmax-admin-[a-zA-Z0-9._-]+\\.tar\\.gz$",
+      "kind": "server-archive",
+      "mediaType": "application/gzip",
+      "environment": "runtime-configured",
+      "signing": "not-applicable",
+      "productionReady": false,
+      "requiredInFoundationRun": true
+    },
+    {
+      "id": "android-staging",
+      "component": "android",
+      "ownerRole": "Mobile release owner",
+      "filePattern": "^airmax-android-staging-[a-zA-Z0-9._-]+\\.apk$",
+      "kind": "android-apk",
+      "mediaType": "application/vnd.android.package-archive",
+      "environment": "staging",
+      "signing": "development",
+      "productionReady": false,
+      "requiredInFoundationRun": true
+    },
+    {
+      "id": "ios-simulator",
+      "component": "ios",
+      "ownerRole": "Mobile release owner",
+      "filePattern": "^airmax-ios-simulator-[a-zA-Z0-9._-]+\\.tar\\.gz$",
+      "kind": "ios-simulator-archive",
+      "mediaType": "application/gzip",
+      "environment": "simulator",
+      "signing": "unsigned",
+      "productionReady": false,
+      "requiredInFoundationRun": true
+    }
+  ],
+  "sboms": [
+    {
+      "component": "backend",
+      "file": "airmax-backend.cdx.json",
+      "format": "CycloneDX",
+      "specVersion": "1.6"
+    },
+    {
+      "component": "admin",
+      "file": "airmax-admin.cdx.json",
+      "format": "CycloneDX",
+      "specVersion": "1.6"
+    },
+    {
+      "component": "android",
+      "file": "airmax-android.cdx.json",
+      "format": "CycloneDX",
+      "specVersion": "1.6"
+    },
+    {
+      "component": "ios",
+      "file": "airmax-ios.cdx.json",
+      "format": "CycloneDX",
+      "specVersion": "1.6"
+    }
+  ],
+  "evidence": [
+    "release-manifest.json",
+    "SHA256SUMS",
+    "release-manifest.schema.json",
+    "artifact-matrix.json",
+    "build-metadata-linux.json",
+    "build-metadata-macos.json"
+  ]
+}

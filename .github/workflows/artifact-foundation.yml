@@ -1,0 +1,252 @@
+name: Artifact Foundation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: artifact-foundation-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CI: 'true'
+
+jobs:
+  policy:
+    name: Artifact policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Enforce protected source boundary
+        run: >-
+          node -e "if (process.env.GITHUB_REF !== 'refs/heads/main')
+          throw new Error('Artifact foundation runs only from main')"
+
+      - name: Validate artifact workflow and contracts
+        run: npm run artifact:policy && npm run test:artifacts
+
+  linux:
+    name: Backend, admin, Android and SBOM bundles
+    needs: policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+
+      - name: Define immutable artifact suffix
+        run: >-
+          node -e "const fs=require('node:fs');const version=require('./package.json').version
+          .replace(/[^0-9A-Za-z._-]/g,'-');
+          const suffix=[version,process.env.GITHUB_SHA.slice(0,12),process.env.GITHUB_RUN_ID,
+          process.env.GITHUB_RUN_ATTEMPT].join('-');
+          fs.appendFileSync(process.env.GITHUB_ENV,'AIRMAX_ARTIFACT_SUFFIX='+suffix+'\n')"
+
+      - name: Install backend dependencies and build
+        run: |
+          npm --prefix server ci
+          npm --prefix server run prisma:generate
+          npm --prefix server run build
+          npm --prefix server prune --omit=dev
+
+      - name: Package backend runtime foundation
+        run: |
+          mkdir -p build/artifacts/linux
+          tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+            -cf - -C server dist node_modules package.json package-lock.json prisma prisma.config.ts \
+            | gzip -n > "build/artifacts/linux/airmax-backend-${AIRMAX_ARTIFACT_SUFFIX}.tar.gz"
+
+      - name: Install admin dependencies and build
+        env:
+          AIRMAX_API_URL: https://api.example.invalid/api/v1
+        run: |
+          npm --prefix admin ci
+          npm --prefix admin run build
+          npm --prefix admin prune --omit=dev
+
+      - name: Package admin server foundation
+        run: |
+          tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+            -cf - -C admin .next node_modules package.json package-lock.json next.config.ts \
+            lib/config.ts \
+            | gzip -n > "build/artifacts/linux/airmax-admin-${AIRMAX_ARTIFACT_SUFFIX}.tar.gz"
+
+      - name: Install mobile dependencies and build Android staging artifact
+        run: |
+          npm ci
+          cd android
+          ./gradlew assembleStagingRelease --no-daemon
+
+      - name: Stage Android artifact
+        run: >-
+          cp android/app/build/outputs/apk/staging/release/app-staging-release.apk
+          "build/artifacts/linux/airmax-android-staging-${AIRMAX_ARTIFACT_SUFFIX}.apk"
+
+      - name: Generate CycloneDX SBOMs and sanitized build metadata
+        run: |
+          node scripts/artifacts/generate-sbom.js --output build/artifacts/linux
+          node scripts/artifacts/generate-build-metadata.js \
+            --output build/artifacts/linux/build-metadata-linux.json \
+            --components backend,admin,android
+
+      - name: Retain internal Linux foundation artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: airmax-foundation-linux-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/artifacts/linux
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: false
+          include-hidden-files: false
+
+  ios:
+    name: Unsigned iOS simulator bundle
+    needs: policy
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - name: Check out source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Set up pinned Ruby
+        uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # v1.321.0
+        with:
+          ruby-version: 3.2.0
+          bundler: 2.4.1
+
+      - name: Define immutable artifact suffix
+        run: >-
+          node -e "const fs=require('node:fs');const version=require('./package.json').version
+          .replace(/[^0-9A-Za-z._-]/g,'-');
+          const suffix=[version,process.env.GITHUB_SHA.slice(0,12),process.env.GITHUB_RUN_ID,
+          process.env.GITHUB_RUN_ATTEMPT].join('-');
+          fs.appendFileSync(process.env.GITHUB_ENV,'AIRMAX_ARTIFACT_SUFFIX='+suffix+'\n')"
+
+      - name: Install locked iOS dependencies
+        run: |
+          npm ci
+          bundle install --jobs 4 --retry 3
+          bundle exec pod install --project-directory=ios --deployment
+
+      - name: Build unsigned iOS Release simulator application
+        run: >-
+          xcodebuild
+          -workspace ios/Airmax.xcworkspace
+          -scheme Airmax
+          -configuration Release
+          -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/artifacts/ios-derived
+          CODE_SIGNING_ALLOWED=NO
+          build
+
+      - name: Package unsigned iOS simulator foundation
+        run: |
+          mkdir -p build/artifacts/macos
+          app_path="$(find build/artifacts/ios-derived/Build/Products -type d -name Airmax.app -print -quit)"
+          test -n "$app_path"
+          tar -czf "build/artifacts/macos/airmax-ios-simulator-${AIRMAX_ARTIFACT_SUFFIX}.tar.gz" \
+            -C "$(dirname "$app_path")" "$(basename "$app_path")"
+          node scripts/artifacts/generate-build-metadata.js \
+            --output build/artifacts/macos/build-metadata-macos.json \
+            --components ios --platform darwin
+
+      - name: Retain internal iOS foundation artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: airmax-foundation-ios-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/artifacts/macos
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: false
+          include-hidden-files: false
+
+  evidence:
+    name: Consolidated release evidence
+    needs:
+      - linux
+      - ios
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Download Linux foundation artifacts with digest enforcement
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: airmax-foundation-linux-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/artifacts/release-evidence/files
+
+      - name: Download iOS foundation artifact with digest enforcement
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: airmax-foundation-ios-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/artifacts/release-evidence/files
+
+      - name: Add versioned artifact contracts
+        run: |
+          cp release/artifact-matrix.json build/artifacts/release-evidence/files/artifact-matrix.json
+          cp release/release-manifest.schema.json \
+            build/artifacts/release-evidence/files/release-manifest.schema.json
+
+      - name: Generate and verify checksums and release manifest
+        run: |
+          node scripts/artifacts/generate-release-manifest.js \
+            --input build/artifacts/release-evidence/files \
+            --output build/artifacts/release-evidence
+          node scripts/artifacts/verify-artifacts.js \
+            --root build/artifacts/release-evidence
+
+      - name: Retain consolidated internal release evidence
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: airmax-release-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/artifacts/release-evidence
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: false
+          include-hidden-files: false

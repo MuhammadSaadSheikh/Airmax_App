@@ -18,7 +18,12 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "ci:mobile": "npm run typecheck && npm run lint && npm test -- --runInBand",
-    "ci:policy": "node scripts/ci/validate-pr-ci.js && node --test scripts/ci/*.test.js"
+    "artifact:sbom": "node scripts/artifacts/generate-sbom.js --output build/artifacts/sbom",
+    "artifact:manifest": "node scripts/artifacts/generate-release-manifest.js --input build/artifacts/release-evidence/files --output build/artifacts/release-evidence",
+    "artifact:verify": "node scripts/artifacts/verify-artifacts.js --root build/artifacts/release-evidence",
+    "artifact:policy": "node scripts/artifacts/validate-artifact-policy.js",
+    "test:artifacts": "node --test scripts/artifacts/*.test.js",
+    "ci:policy": "node scripts/ci/validate-pr-ci.js && node scripts/artifacts/validate-artifact-policy.js && node --test scripts/ci/*.test.js scripts/artifacts/*.test.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
