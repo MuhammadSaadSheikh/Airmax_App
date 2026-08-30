@@ -164,6 +164,18 @@ test('manifest generation and verification bind artifacts, SBOMs and checksums',
     evidence,
     sourceEnvironment,
   );
+  assert.equal(generated.manifest.schemaVersion, 2);
+  assert.equal(generated.manifest.release.tag, null);
+  assert.equal(generated.manifest.release.channel, 'foundation');
+  assert.equal(generated.manifest.release.lifecycleState, 'foundation');
+  assert.equal(
+    generated.manifest.release.releaseId,
+    'airmax-foundation-1.0.0-0123456789ab-100',
+  );
+  assert.equal(generated.manifest.governance.approvalState, 'not-requested');
+  assert.deepEqual(generated.manifest.governance.approvals, []);
+  assert.equal(generated.manifest.promotion.state, 'not-promoted');
+  assert.equal(generated.manifest.rollback.state, 'not-assessed');
   assert.equal(
     generated.manifest.artifacts.every(
       entry => entry.productionReady === false,

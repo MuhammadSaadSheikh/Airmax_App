@@ -23,7 +23,9 @@
     "artifact:verify": "node scripts/artifacts/verify-artifacts.js --root build/artifacts/release-evidence",
     "artifact:policy": "node scripts/artifacts/validate-artifact-policy.js",
     "test:artifacts": "node --test scripts/artifacts/*.test.js",
-    "ci:policy": "node scripts/ci/validate-pr-ci.js && node scripts/artifacts/validate-artifact-policy.js && node --test scripts/ci/*.test.js scripts/artifacts/*.test.js"
+    "release:validate": "node scripts/release/validate-release-foundation.js",
+    "test:release": "node --test scripts/release/*.test.js",
+    "ci:policy": "node scripts/ci/validate-pr-ci.js && node scripts/artifacts/validate-artifact-policy.js && node scripts/release/validate-release-foundation.js && node --test scripts/ci/*.test.js scripts/artifacts/*.test.js scripts/release/*.test.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

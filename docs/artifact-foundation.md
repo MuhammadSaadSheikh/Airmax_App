@@ -23,6 +23,8 @@ The machine-readable contract is
 [`release/artifact-matrix.json`](../release/artifact-matrix.json). The release
 manifest contract is
 [`release/release-manifest.schema.json`](../release/release-manifest.schema.json).
+Release identity, approval, promotion, communication, and rollback governance
+are defined by the [release management foundation](release-management.md).
 
 | Component | Foundation output                                                                                    | Configuration                                                 | Signing              | Production use |
 | --------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------- | -------------- |
@@ -62,6 +64,11 @@ Component filenames contain:
 The release manifest retains the full 40-character SHA, source ref, repository,
 workflow, run identifiers and build timestamp. GitHub upload names contain the
 full SHA and run identifiers, and overwrite is disabled.
+
+Schema version 2 also records a non-authoritative foundation release ID and
+explicitly records `tag: null`, `approvalState: not-requested`,
+`state: not-promoted`, and rollback `state: not-assessed`. These values prevent
+foundation evidence from being mistaken for an approved release.
 
 ## SBOM coverage
 

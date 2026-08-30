@@ -210,6 +210,33 @@ function validateArtifactContracts(rootDirectory) {
   );
   addViolation(
     violations,
+    schema.properties?.schemaVersion?.const === 2,
+    'Release manifest schema must use release metadata schemaVersion 2.',
+  );
+  addViolation(
+    violations,
+    ['governance', 'evidence', 'promotion', 'rollback'].every(property =>
+      schema.required?.includes(property),
+    ),
+    'Release manifest schema must require governance, evidence, promotion and rollback metadata.',
+  );
+  addViolation(
+    violations,
+    schema.properties?.release?.properties?.tag &&
+      schema.properties?.release?.properties?.releaseId &&
+      schema.properties?.release?.properties?.channel &&
+      schema.properties?.release?.properties?.lifecycleState,
+    'Release manifest schema must bind release identity and lifecycle metadata.',
+  );
+  addViolation(
+    violations,
+    schema.properties?.governance?.properties?.approvalState &&
+      schema.properties?.promotion?.properties?.state &&
+      schema.properties?.rollback?.properties?.state,
+    'Release manifest schema must define approval, promotion and rollback states.',
+  );
+  addViolation(
+    violations,
     schema.properties?.constraints?.properties?.externalPublished?.const ===
       false &&
       schema.properties?.constraints?.properties?.productionSigningUsed

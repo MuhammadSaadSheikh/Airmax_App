@@ -9,6 +9,10 @@ manifest is marked `deployable: false`.
 This runbook defines evidence handling and the future rollback boundary. It does
 not authorize deployment or automatic rollback.
 
+Release-wide decision ownership, mobile rollback constraints, and predecessor
+eligibility are defined by the
+[release rollback governance policy](release-rollback-governance.md).
+
 ## Foundation evidence verification
 
 For a downloaded `airmax-release-evidence-*` workflow artifact:

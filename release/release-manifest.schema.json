@@ -7,25 +7,227 @@
   "required": [
     "schemaVersion",
     "release",
+    "governance",
+    "evidence",
+    "promotion",
+    "rollback",
     "build",
     "artifacts",
     "sboms",
     "constraints"
   ],
   "properties": {
-    "schemaVersion": { "const": 1 },
+    "schemaVersion": { "const": 2 },
     "release": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "sourceSha", "sourceRef", "repository"],
+      "required": [
+        "version",
+        "releaseId",
+        "tag",
+        "channel",
+        "lifecycleState",
+        "sourceSha",
+        "sourceRef",
+        "repository"
+      ],
       "properties": {
         "version": {
           "type": "string",
           "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
         },
+        "releaseId": {
+          "type": "string",
+          "pattern": "^airmax-[0-9A-Za-z][0-9A-Za-z._+-]{0,159}$"
+        },
+        "tag": {
+          "type": ["string", "null"],
+          "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?$"
+        },
+        "channel": {
+          "enum": ["foundation", "candidate", "stable", "hotfix"]
+        },
+        "lifecycleState": {
+          "enum": [
+            "foundation",
+            "candidate",
+            "approved",
+            "rejected",
+            "superseded",
+            "rolled-back"
+          ]
+        },
         "sourceSha": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
         "sourceRef": { "type": "string", "minLength": 1, "maxLength": 200 },
         "repository": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approvalState",
+        "approvalRecordId",
+        "changeRecordId",
+        "approvals"
+      ],
+      "properties": {
+        "approvalState": {
+          "enum": [
+            "not-requested",
+            "pending",
+            "approved",
+            "rejected",
+            "expired"
+          ]
+        },
+        "approvalRecordId": { "$ref": "#/$defs/nullableOpaqueId" },
+        "changeRecordId": { "$ref": "#/$defs/nullableOpaqueId" },
+        "approvals": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "decision", "decidedAt", "evidenceRef"],
+            "properties": {
+              "role": {
+                "enum": [
+                  "release-manager",
+                  "engineering-owner",
+                  "database-owner",
+                  "security-owner",
+                  "business-owner",
+                  "operations-owner",
+                  "communications-owner"
+                ]
+              },
+              "decision": {
+                "enum": ["pending", "approved", "rejected", "not-applicable"]
+              },
+              "decidedAt": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              },
+              "evidenceRef": { "$ref": "#/$defs/nullableEvidenceReference" }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "releaseNotesRef",
+        "changelogRef",
+        "qaRef",
+        "securityRef",
+        "businessAcceptanceRef",
+        "databaseRef",
+        "backupRecoveryRef"
+      ],
+      "properties": {
+        "releaseNotesRef": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "changelogRef": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "qaRef": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "securityRef": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "businessAcceptanceRef": {
+          "$ref": "#/$defs/nullableEvidenceReference"
+        },
+        "databaseRef": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "backupRecoveryRef": { "$ref": "#/$defs/nullableEvidenceReference" }
+      }
+    },
+    "promotion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "records"],
+      "properties": {
+        "state": {
+          "enum": [
+            "not-promoted",
+            "staging-approved",
+            "staging",
+            "production-approved",
+            "production",
+            "rolled-back"
+          ]
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "environment",
+              "state",
+              "artifactSetId",
+              "recordedAt",
+              "evidenceRef"
+            ],
+            "properties": {
+              "environment": { "enum": ["staging", "production"] },
+              "state": {
+                "enum": [
+                  "approved",
+                  "promoted",
+                  "verified",
+                  "failed",
+                  "rolled-back"
+                ]
+              },
+              "artifactSetId": { "$ref": "#/$defs/opaqueId" },
+              "recordedAt": { "type": "string", "format": "date-time" },
+              "evidenceRef": { "$ref": "#/$defs/evidenceReference" }
+            }
+          }
+        }
+      }
+    },
+    "rollback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "predecessorReleaseId",
+        "decisionRecordRef",
+        "applicationCompatibility",
+        "databaseCompatibility",
+        "mobileStrategy"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "not-assessed",
+            "eligible",
+            "selected",
+            "executed",
+            "not-eligible"
+          ]
+        },
+        "predecessorReleaseId": { "$ref": "#/$defs/nullableOpaqueId" },
+        "decisionRecordRef": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "applicationCompatibility": {
+          "enum": ["not-assessed", "compatible", "incompatible"]
+        },
+        "databaseCompatibility": {
+          "enum": [
+            "not-assessed",
+            "compatible",
+            "incompatible",
+            "not-applicable"
+          ]
+        },
+        "mobileStrategy": {
+          "enum": [
+            "not-assessed",
+            "halt-rollout",
+            "previous-store-release",
+            "forward-fix",
+            "not-applicable"
+          ]
+        }
       }
     },
     "build": {
@@ -121,5 +323,57 @@
         "deployable": { "const": false }
       }
     }
-  }
+  },
+  "$defs": {
+    "opaqueId": {
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z._:-]{0,159}$"
+    },
+    "nullableOpaqueId": {
+      "oneOf": [{ "$ref": "#/$defs/opaqueId" }, { "type": "null" }]
+    },
+    "evidenceReference": {
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z._/-]{0,239}$"
+    },
+    "nullableEvidenceReference": {
+      "oneOf": [{ "$ref": "#/$defs/evidenceReference" }, { "type": "null" }]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "release": {
+            "properties": { "lifecycleState": { "const": "foundation" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "release": {
+            "properties": {
+              "tag": { "type": "null" },
+              "channel": { "const": "foundation" }
+            }
+          },
+          "governance": {
+            "properties": {
+              "approvalState": { "const": "not-requested" },
+              "approvals": { "maxItems": 0 }
+            }
+          },
+          "promotion": {
+            "properties": {
+              "state": { "const": "not-promoted" },
+              "records": { "maxItems": 0 }
+            }
+          },
+          "rollback": {
+            "properties": { "state": { "const": "not-assessed" } }
+          }
+        }
+      }
+    }
+  ]
 }

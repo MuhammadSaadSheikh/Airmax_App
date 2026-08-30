@@ -30,7 +30,7 @@ function parseChecksumFile(file) {
 }
 
 function validateManifest(manifest) {
-  assert(manifest.schemaVersion === 1, 'Manifest schemaVersion must be 1.');
+  assert(manifest.schemaVersion === 2, 'Manifest schemaVersion must be 2.');
   assert(
     /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(
       manifest.release?.version || '',
@@ -40,6 +40,47 @@ function validateManifest(manifest) {
   assert(
     /^[a-f0-9]{40}$/.test(manifest.release?.sourceSha || ''),
     'Manifest source SHA is invalid.',
+  );
+  assert(
+    /^airmax-foundation-[0-9A-Za-z][0-9A-Za-z._+-]{0,139}-(?:[0-9]+|local)$/.test(
+      manifest.release?.releaseId || '',
+    ),
+    'Foundation release ID is invalid.',
+  );
+  assert(
+    manifest.release?.tag === null &&
+      manifest.release?.channel === 'foundation' &&
+      manifest.release?.lifecycleState === 'foundation',
+    'Foundation manifest must not claim a tag or release lifecycle authority.',
+  );
+  assert(
+    manifest.governance?.approvalState === 'not-requested' &&
+      manifest.governance?.approvalRecordId === null &&
+      manifest.governance?.changeRecordId === null &&
+      Array.isArray(manifest.governance?.approvals) &&
+      manifest.governance.approvals.length === 0,
+    'Foundation manifest must not claim release approval.',
+  );
+  const evidenceValues = Object.values(manifest.evidence || {});
+  assert(
+    evidenceValues.length === 7 &&
+      evidenceValues.every(value => value === null),
+    'Foundation manifest must not claim release evidence approvals.',
+  );
+  assert(
+    manifest.promotion?.state === 'not-promoted' &&
+      Array.isArray(manifest.promotion?.records) &&
+      manifest.promotion.records.length === 0,
+    'Foundation manifest must not claim environment promotion.',
+  );
+  assert(
+    manifest.rollback?.state === 'not-assessed' &&
+      manifest.rollback?.predecessorReleaseId === null &&
+      manifest.rollback?.decisionRecordRef === null &&
+      manifest.rollback?.applicationCompatibility === 'not-assessed' &&
+      manifest.rollback?.databaseCompatibility === 'not-assessed' &&
+      manifest.rollback?.mobileStrategy === 'not-assessed',
+    'Foundation manifest must not claim rollback eligibility.',
   );
   assert(
     ['github-actions', 'local'].includes(manifest.build?.provider),

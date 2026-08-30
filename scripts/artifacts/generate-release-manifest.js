@@ -73,6 +73,9 @@ function generateReleaseManifest(
   );
   const packageMetadata = readJson(path.join(rootDirectory, 'package.json'));
   const sourceSha = getSourceSha(rootDirectory, environment);
+  const buildRunId = /^[0-9]+$/.test(environment.GITHUB_RUN_ID || '')
+    ? environment.GITHUB_RUN_ID
+    : 'local';
   fs.mkdirSync(outputDirectory, { recursive: true });
 
   const artifacts = [];
@@ -153,12 +156,43 @@ function generateReleaseManifest(
   }
 
   const manifest = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     release: {
       version: packageMetadata.version,
+      releaseId: `airmax-foundation-${packageMetadata.version}-${sourceSha.slice(0, 12)}-${buildRunId}`,
+      tag: null,
+      channel: 'foundation',
+      lifecycleState: 'foundation',
       sourceSha,
       sourceRef: environment.GITHUB_REF || 'refs/heads/local',
       repository: environment.GITHUB_REPOSITORY || 'local/airmax',
+    },
+    governance: {
+      approvalState: 'not-requested',
+      approvalRecordId: null,
+      changeRecordId: null,
+      approvals: [],
+    },
+    evidence: {
+      releaseNotesRef: null,
+      changelogRef: null,
+      qaRef: null,
+      securityRef: null,
+      businessAcceptanceRef: null,
+      databaseRef: null,
+      backupRecoveryRef: null,
+    },
+    promotion: {
+      state: 'not-promoted',
+      records: [],
+    },
+    rollback: {
+      state: 'not-assessed',
+      predecessorReleaseId: null,
+      decisionRecordRef: null,
+      applicationCompatibility: 'not-assessed',
+      databaseCompatibility: 'not-assessed',
+      mobileStrategy: 'not-assessed',
     },
     build: {
       provider:
