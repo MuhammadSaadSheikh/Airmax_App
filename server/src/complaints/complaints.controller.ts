@@ -33,6 +33,11 @@ export class ComplaintsController {
     return this.complaints.createComplaint(input, actor);
   }
 
+  @Get('my')
+  my(@CurrentUser() actor: AuthUser) {
+    return this.complaints.getMyComplaints(actor);
+  }
+
   @Get(':id')
   getById(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,

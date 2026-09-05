@@ -8,6 +8,22 @@ export class InvoiceMetricDto {
   }
 }
 
+export class FoundationReportResponseDto {
+  readonly customers: number;
+  readonly subscriptions: number;
+  readonly revenue: string;
+  readonly complaints: number;
+  readonly technicians: number;
+
+  constructor(input: FoundationReportResponseDto) {
+    this.customers = input.customers;
+    this.subscriptions = input.subscriptions;
+    this.revenue = input.revenue;
+    this.complaints = input.complaints;
+    this.technicians = input.technicians;
+  }
+}
+
 export class AnalyticsResponseDto {
   readonly customers: number;
   readonly activeConnections: number;

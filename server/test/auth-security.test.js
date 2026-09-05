@@ -11,19 +11,14 @@ const { Role, UserStatus } = require('@prisma/client');
 const { hash } = require('bcryptjs');
 const { AuthController } = require('../dist/auth/auth.controller.js');
 const { AuthService } = require('../dist/auth/auth.service.js');
-const {
-  OtpVerifyDto,
-  RegisterDto,
-} = require('../dist/auth/dto/auth.dto.js');
+const { OtpVerifyDto, RegisterDto } = require('../dist/auth/dto/auth.dto.js');
 const {
   AUTH_RATE_LIMITS,
 } = require('../dist/common/security/auth-rate-limits.js');
 const { ROLES_KEY } = require('../dist/common/decorators/roles.decorator.js');
 const { JwtAuthGuard } = require('../dist/common/guards/jwt-auth.guard.js');
 const { RolesGuard } = require('../dist/common/guards/roles.guard.js');
-const {
-  loadSecurityConfig,
-} = require('../dist/config/security.config.js');
+const { loadSecurityConfig } = require('../dist/config/security.config.js');
 const { UsersController } = require('../dist/users/users.controller.js');
 const { UsersService } = require('../dist/users/users.service.js');
 
@@ -77,7 +72,10 @@ class FakeJwtService {
 
   async signAsync(payload, options) {
     const token = `${payload.tokenType}-token-${++this.counter}`;
-    this.tokens.set(token, { payload: { ...payload }, options: { ...options } });
+    this.tokens.set(token, {
+      payload: { ...payload },
+      options: { ...options },
+    });
     return token;
   }
 
@@ -112,10 +110,13 @@ class FakePrismaService {
       },
       findFirst: async ({ where }) => {
         const identifiers = where.OR.map(item => item.phone ?? item.email);
-        return this.users.find(user =>
-          identifiers.includes(user.phone) ||
-          (user.email && identifiers.includes(user.email)),
-        ) ?? null;
+        return (
+          this.users.find(
+            user =>
+              identifiers.includes(user.phone) ||
+              (user.email && identifiers.includes(user.email)),
+          ) ?? null
+        );
       },
       findUnique: async ({ where }) =>
         this.users.find(user =>
@@ -160,7 +161,8 @@ class FakePrismaService {
             (!where.id || record.id === where.id) &&
             (!where.userId || record.userId === where.userId) &&
             (!where.tokenHash || record.tokenHash === where.tokenHash) &&
-            (where.revokedAt === undefined || record.revokedAt === where.revokedAt) &&
+            (where.revokedAt === undefined ||
+              record.revokedAt === where.revokedAt) &&
             (!where.expiresAt?.gt || record.expiresAt > where.expiresAt.gt);
           if (matches) {
             Object.assign(record, data);
@@ -193,10 +195,21 @@ class FakeRedisService {
   }
 
   async del(...keys) {
-    return keys.reduce((count, key) => count + Number(this.values.delete(key)), 0);
+    return keys.reduce(
+      (count, key) => count + Number(this.values.delete(key)),
+      0,
+    );
   }
 
-  async eval(_script, _numberOfKeys, key, now, phone, candidateHash, maxAttempts) {
+  async eval(
+    _script,
+    _numberOfKeys,
+    key,
+    now,
+    phone,
+    candidateHash,
+    maxAttempts,
+  ) {
     const value = this.values.get(key);
     if (!value) return -1;
     const challenge = JSON.parse(value);
@@ -256,11 +269,17 @@ test('authentication endpoints have active per-route throttling', () => {
   };
   for (const [method, expected] of Object.entries(routes)) {
     assert.equal(
-      Reflect.getMetadata('THROTTLER:LIMITauth', AuthController.prototype[method]),
+      Reflect.getMetadata(
+        'THROTTLER:LIMITauth',
+        AuthController.prototype[method],
+      ),
       expected.limit,
     );
     assert.equal(
-      Reflect.getMetadata('THROTTLER:TTLauth', AuthController.prototype[method]),
+      Reflect.getMetadata(
+        'THROTTLER:TTLauth',
+        AuthController.prototype[method],
+      ),
       expected.ttl,
     );
   }
@@ -272,23 +291,38 @@ test('DTOs reject public role, oversized fields, and malformed OTPs', async () =
     forbidNonWhitelisted: true,
     transform: true,
   });
-  await assert.rejects(() => pipe.transform({
-    name: 'Public Admin',
-    phone: '+923001234567',
-    email: 'public@example.com',
-    password: 'password123',
-    role: Role.ADMIN,
-  }, { type: 'body', metatype: RegisterDto }));
-  await assert.rejects(() => pipe.transform({
-    name: 'x'.repeat(101),
-    phone: '+923001234567',
-    password: 'password123',
-  }, { type: 'body', metatype: RegisterDto }));
-  await assert.rejects(() => pipe.transform({
-    phone: '+923001234567',
-    code: '12345a',
-    challengeId: 'not-a-uuid',
-  }, { type: 'body', metatype: OtpVerifyDto }));
+  await assert.rejects(() =>
+    pipe.transform(
+      {
+        name: 'Public Admin',
+        phone: '+923001234567',
+        email: 'public@example.com',
+        password: 'password123',
+        role: Role.ADMIN,
+      },
+      { type: 'body', metatype: RegisterDto },
+    ),
+  );
+  await assert.rejects(() =>
+    pipe.transform(
+      {
+        name: 'x'.repeat(101),
+        phone: '+923001234567',
+        password: 'password123',
+      },
+      { type: 'body', metatype: RegisterDto },
+    ),
+  );
+  await assert.rejects(() =>
+    pipe.transform(
+      {
+        phone: '+923001234567',
+        code: '12345a',
+        challengeId: 'not-a-uuid',
+      },
+      { type: 'body', metatype: OtpVerifyDto },
+    ),
+  );
 });
 
 test('registration creates a pending CUSTOMER without issuing tokens', async () => {
@@ -313,7 +347,9 @@ test('only ACTIVE accounts can use password login', async () => {
     const user = createUser({ status, passwordHash });
     const { service } = createFixture([user]);
     if (status === UserStatus.ACTIVE) {
-      await assert.doesNotReject(() => service.login(user.email, 'password123'));
+      await assert.doesNotReject(() =>
+        service.login(user.email, 'password123'),
+      );
     } else {
       await assert.rejects(() => service.login(user.email, 'password123'));
     }
@@ -333,8 +369,9 @@ test('OTP challenges store only a keyed hash and enforce request cooldown', asyn
   );
   assert.ok(storedChallenge);
   assert.equal(storedChallenge.includes(issued.code), false);
-  await assert.rejects(() => fixture.service.requestOtp(user.phone), error =>
-    error.getStatus() === 429,
+  await assert.rejects(
+    () => fixture.service.requestOtp(user.phone),
+    error => error.getStatus() === 429,
   );
 });
 
@@ -376,26 +413,33 @@ test('OTP verification enforces expiry and ACTIVE account status', async () => {
   const expired = await issueOtp(expiredFixture, expiredUser);
   for (const [key, value] of expiredFixture.redis.values) {
     if (value.includes('codeHash')) {
-      expiredFixture.redis.values.set(key, JSON.stringify({
-        ...JSON.parse(value),
-        expiresAt: 0,
-      }));
+      expiredFixture.redis.values.set(
+        key,
+        JSON.stringify({
+          ...JSON.parse(value),
+          expiresAt: 0,
+        }),
+      );
     }
   }
-  await assert.rejects(() => expiredFixture.service.verifyOtp(
-    expiredUser.phone,
-    expired.challengeId,
-    expired.code,
-  ));
+  await assert.rejects(() =>
+    expiredFixture.service.verifyOtp(
+      expiredUser.phone,
+      expired.challengeId,
+      expired.code,
+    ),
+  );
 
   const pending = createUser({ status: UserStatus.PENDING });
   const pendingFixture = createFixture([pending]);
   const issued = await issueOtp(pendingFixture, pending);
-  await assert.rejects(() => pendingFixture.service.verifyOtp(
-    pending.phone,
-    issued.challengeId,
-    issued.code,
-  ));
+  await assert.rejects(() =>
+    pendingFixture.service.verifyOtp(
+      pending.phone,
+      issued.challengeId,
+      issued.code,
+    ),
+  );
 });
 
 test('refresh rotation detects replay and revokes every active user token', async () => {
@@ -427,16 +471,30 @@ test('refresh rejects expired tokens and all non-ACTIVE account statuses', async
   const passwordHash = await hash('password123', 4);
   const active = createUser({ passwordHash });
   const expiredFixture = createFixture([active]);
-  const session = await expiredFixture.service.login(active.email, 'password123');
+  const session = await expiredFixture.service.login(
+    active.email,
+    'password123',
+  );
   expiredFixture.prisma.refreshTokens[0].expiresAt = new Date(0);
-  await assert.rejects(() => expiredFixture.service.refresh(session.refreshToken));
+  await assert.rejects(() =>
+    expiredFixture.service.refresh(session.refreshToken),
+  );
 
-  for (const status of [UserStatus.PENDING, UserStatus.SUSPENDED, UserStatus.DISABLED]) {
+  for (const status of [
+    UserStatus.PENDING,
+    UserStatus.SUSPENDED,
+    UserStatus.DISABLED,
+  ]) {
     const user = createUser({ status: UserStatus.ACTIVE, passwordHash });
     const fixture = createFixture([user]);
-    const activeSession = await fixture.service.login(user.email, 'password123');
+    const activeSession = await fixture.service.login(
+      user.email,
+      'password123',
+    );
     user.status = status;
-    await assert.rejects(() => fixture.service.refresh(activeSession.refreshToken));
+    await assert.rejects(() =>
+      fixture.service.refresh(activeSession.refreshToken),
+    );
   }
 });
 
@@ -459,7 +517,11 @@ test('JWT guard validates issuer, audience, and access token type', async () => 
     tokenType: 'access',
     jti: 'access-jti',
   };
-  const sign = (payload, issuer = securityValues.JWT_ISSUER, audience = securityValues.JWT_AUDIENCE) =>
+  const sign = (
+    payload,
+    issuer = securityValues.JWT_ISSUER,
+    audience = securityValues.JWT_AUDIENCE,
+  ) =>
     jwt.signAsync(payload, {
       secret: securityValues.JWT_ACCESS_SECRET,
       issuer,
@@ -486,9 +548,13 @@ test('JWT guard validates issuer, audience, and access token type', async () => 
 test('security configuration rejects missing, weak, and reused secrets', () => {
   assert.throws(() => loadSecurityConfig(fakeConfig({ JWT_ISSUER: '' })));
   assert.throws(() => loadSecurityConfig(fakeConfig({ OTP_PEPPER: 'short' })));
-  assert.throws(() => loadSecurityConfig(fakeConfig({
-    JWT_REFRESH_SECRET: securityValues.JWT_ACCESS_SECRET,
-  })));
+  assert.throws(() =>
+    loadSecurityConfig(
+      fakeConfig({
+        JWT_REFRESH_SECRET: securityValues.JWT_ACCESS_SECRET,
+      }),
+    ),
+  );
   assert.doesNotThrow(() => loadSecurityConfig(fakeConfig()));
 });
 
@@ -513,4 +579,30 @@ test('user profiles are sanitized and detail authorization is ADMIN-only', async
   });
   assert.equal(guard.canActivate(contextFor(Role.CUSTOMER)), false);
   assert.equal(guard.canActivate(contextFor(Role.ADMIN)), true);
+});
+
+test('login and refresh expose token pairs and only the public session user fields', async () => {
+  const user = createUser({ passwordHash: await hash('password123', 4) });
+  const { service } = createFixture([user]);
+  const login = await service.login(user.email, 'password123');
+  const refreshed = await service.refresh(login.refreshToken);
+  for (const session of [login, refreshed]) {
+    assert.deepEqual(Object.keys(session).sort(), [
+      'accessToken',
+      'refreshToken',
+      'user',
+    ]);
+    assert.equal(typeof session.accessToken, 'string');
+    assert.equal(typeof session.refreshToken, 'string');
+    assert.deepEqual(Object.keys(session.user).sort(), [
+      'email',
+      'id',
+      'name',
+      'phone',
+      'role',
+      'status',
+    ]);
+    assert.equal(session.user.role, Role.CUSTOMER);
+  }
+  assert.notEqual(login.refreshToken, refreshed.refreshToken);
 });

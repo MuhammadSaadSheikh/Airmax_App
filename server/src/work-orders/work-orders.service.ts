@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -7,8 +8,15 @@ import {
 import { Role, WorkOrderStatus } from '@prisma/client';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import {
+  buildCursorPage,
+  decodeCursor,
+  validatePageLimit,
+} from '../common/pagination/cursor-pagination';
+import type { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
+import {
   WorkOrderReadResponseDto,
   WorkOrderResponseDto,
+  WorkOrderSummaryResponseDto,
 } from './dto/work-order.dto';
 import { WorkOrdersRepository } from './work-orders.repository';
 
@@ -27,6 +35,39 @@ export class WorkOrdersService {
       throw new ForbiddenException('Work order access denied');
     }
     return new WorkOrderReadResponseDto(workOrder);
+  }
+
+  async listWorkOrders(query: CursorPageQueryDto) {
+    const limit = validatePageLimit(query.limit);
+    const rows = await this.workOrders.findPage({
+      cursorId: query.cursor ? decodeCursor(query.cursor).id : undefined,
+      take: limit + 1,
+    });
+    const page = buildCursorPage(rows, limit, row => row.id);
+    return {
+      ...page,
+      items: page.items.map(row => new WorkOrderSummaryResponseDto(row)),
+    };
+  }
+
+  updateWorkOrderStatus(
+    id: string,
+    status: WorkOrderStatus,
+    notes: string | undefined,
+    actor: AuthUser,
+  ) {
+    switch (status) {
+      case WorkOrderStatus.ACCEPTED:
+        return this.acceptWorkOrder(id, notes, actor);
+      case WorkOrderStatus.IN_PROGRESS:
+        return this.startWorkOrder(id, notes, actor);
+      case WorkOrderStatus.COMPLETED:
+        return this.completeWorkOrder(id, notes, actor);
+      case WorkOrderStatus.CANCELLED:
+        return this.cancelWorkOrder(id, notes, actor);
+      default:
+        throw new BadRequestException('Unsupported work order status');
+    }
   }
 
   acceptWorkOrder(id: string, notes: string | undefined, actor: AuthUser) {

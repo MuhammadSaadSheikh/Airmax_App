@@ -4,16 +4,14 @@ NestJS REST API for the AIRMAX mobile client and Next.js operations dashboard.
 
 ## Route map
 
-- `POST /api/v1/auth/login|register|otp|otp/verify`
-- `GET /api/v1/users`, `GET /users/:id`
-- `GET|POST /api/v1/packages`, `PATCH|DELETE /packages/:id`
-- `GET|POST /api/v1/subscriptions`
-- `GET /api/v1/payments`, `POST /payments/verify`
-- `GET|POST /api/v1/complaints`, `PATCH /complaints/:id`
-- `GET|POST /api/v1/technicians`
-- `GET /api/v1/notifications`, `PATCH /notifications/:id/read`
-- `GET /api/v1/reports/analytics`
-- `GET /api/v1/health/live`, `GET /api/v1/health/ready`
+See [`API_CONTRACT.md`](API_CONTRACT.md) for exact methods, paths, roles,
+request/response DTOs, errors, pagination, and client integration limitations.
+All routes use `/api/v1`.
+
+Phase 4.3 adds admin customer/package/subscription/payment/complaint/audit APIs,
+customer complaint and technician queue aliases, generic work-order status,
+and the five-metric reports foundation. Technician operations retain ADMIN
+access because the current schema has no technician login role.
 
 All JSON endpoints use the shared `{ data, meta, errors }` envelope. The API
 accepts a safe `X-Request-Id` value (letters, digits, `.`, `_`, `:`, or `-`, up
@@ -21,13 +19,36 @@ to 128 characters), generates one otherwise, and echoes it in both the response
 header and envelope metadata. `204` responses and file/CSV responses are not
 wrapped.
 
-Future list endpoints should use the shared opaque cursor helpers in
-`src/common/pagination/cursor-pagination.ts`; Phase 4.1 does not migrate existing
-business lists to cursor pagination.
+New admin and work-order lists use the shared opaque cursor helpers in
+`src/common/pagination/cursor-pagination.ts` (default 25, maximum 100). Existing
+business lists retain their array contracts.
 
 For local development, start PostgreSQL and Redis with `docker compose up -d`,
 copy `.env.example` to `.env`, then run `npm ci`, `npm run prisma:generate`,
 `npm run prisma:migrate`, and `npm run dev` in this directory.
+
+From the repository root, the complete development verification sequence is:
+
+```sh
+docker compose up -d postgres redis
+cp server/.env.example server/.env
+npm --prefix server run prisma:validate
+npm --prefix server run prisma:generate
+npm --prefix server run prisma:migrate
+npm --prefix server run dev
+```
+
+After the API reports that it has started, verify the application, PostgreSQL,
+and Redis from a second terminal:
+
+```sh
+npm --prefix server run runtime:smoke
+```
+
+The repository contains a development Compose definition but intentionally has
+no production Dockerfile. Docker Desktop, Docker Engine with Compose, or
+compatible externally managed PostgreSQL 17 and Redis 8 services are therefore
+local prerequisites; this phase does not define a production container image.
 
 Production must inject configuration through the deployment environment with an
 explicit `NODE_ENV=production`. Required values include PostgreSQL with TLS,

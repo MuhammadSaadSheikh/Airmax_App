@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
@@ -15,7 +16,11 @@ import {
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { WorkOrderActionDto } from './dto/work-order.dto';
+import { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
+import {
+  UpdateWorkOrderStatusDto,
+  WorkOrderActionDto,
+} from './dto/work-order.dto';
 import { WorkOrdersService } from './work-orders.service';
 
 @Controller('work-orders')
@@ -23,6 +28,11 @@ import { WorkOrdersService } from './work-orders.service';
 @Roles(Role.ADMIN)
 export class WorkOrdersController {
   constructor(private readonly workOrders: WorkOrdersService) {}
+
+  @Get()
+  list(@Query() query: CursorPageQueryDto) {
+    return this.workOrders.listWorkOrders(query);
+  }
 
   @Get(':id')
   @Roles(Role.ADMIN, Role.CUSTOMER)
@@ -67,5 +77,19 @@ export class WorkOrdersController {
     @CurrentUser() actor: AuthUser,
   ) {
     return this.workOrders.cancelWorkOrder(id, input.notes, actor);
+  }
+
+  @Patch(':id/status')
+  updateStatus(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() input: UpdateWorkOrderStatusDto,
+    @CurrentUser() actor: AuthUser,
+  ) {
+    return this.workOrders.updateWorkOrderStatus(
+      id,
+      input.status,
+      input.notes,
+      actor,
+    );
   }
 }

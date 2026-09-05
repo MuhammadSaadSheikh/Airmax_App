@@ -89,6 +89,17 @@ export class ComplaintsService {
     );
   }
 
+  async getMyComplaints(actor: AuthUser) {
+    if (actor.role !== Role.CUSTOMER) {
+      throw new ForbiddenException('Customer complaint route required');
+    }
+    const customer = await this.complaints.findCustomerByUserId(actor.sub);
+    if (!customer) throw new NotFoundException('Customer profile not found');
+    return (await this.complaints.findByCustomerId(customer.id)).map(
+      complaint => new ComplaintResponseDto(complaint),
+    );
+  }
+
   async getComplaintTechnician(id: string, actor: AuthUser) {
     const complaint = await this.complaints.findTechnicianByComplaintId(id);
     if (!complaint) throw new NotFoundException('Complaint not found');

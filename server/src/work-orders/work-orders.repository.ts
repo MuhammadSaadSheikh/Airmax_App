@@ -8,7 +8,7 @@ import {
   WorkOrderStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { workOrderInclude } from './dto/work-order.dto';
+import { workOrderInclude, workOrderSummarySelect } from './dto/work-order.dto';
 
 @Injectable()
 export class WorkOrdersRepository {
@@ -18,6 +18,15 @@ export class WorkOrdersRepository {
     return this.prisma.workOrder.findUnique({
       where: { id },
       include: workOrderInclude,
+    });
+  }
+
+  findPage(input: { cursorId?: string; take: number }) {
+    return this.prisma.workOrder.findMany({
+      ...(input.cursorId ? { cursor: { id: input.cursorId }, skip: 1 } : {}),
+      take: input.take,
+      orderBy: { id: 'asc' },
+      select: workOrderSummarySelect,
     });
   }
 

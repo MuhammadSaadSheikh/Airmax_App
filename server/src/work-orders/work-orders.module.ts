@@ -13,5 +13,6 @@ import { WorkOrdersService } from './work-orders.service';
     JwtAuthGuard,
     RolesGuard,
   ],
+  exports: [WorkOrdersService],
 })
 export class WorkOrdersModule {}

@@ -1,11 +1,57 @@
 import { Prisma, WorkOrderStatus } from '@prisma/client';
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class WorkOrderActionDto {
   @IsOptional()
   @IsString()
   @MaxLength(2000)
   notes?: string;
+}
+
+export class UpdateWorkOrderStatusDto extends WorkOrderActionDto {
+  @IsIn([
+    WorkOrderStatus.ACCEPTED,
+    WorkOrderStatus.IN_PROGRESS,
+    WorkOrderStatus.COMPLETED,
+    WorkOrderStatus.CANCELLED,
+  ])
+  status!: WorkOrderStatus;
+}
+
+export const workOrderSummarySelect = {
+  id: true,
+  number: true,
+  complaintId: true,
+  status: true,
+  assignedAt: true,
+  acceptedAt: true,
+  startedAt: true,
+  completedAt: true,
+  cancelledAt: true,
+  customer: { select: { id: true, name: true } },
+  technician: { select: { id: true, name: true } },
+} satisfies Prisma.WorkOrderSelect;
+
+export type WorkOrderSummaryRecord = Prisma.WorkOrderGetPayload<{
+  select: typeof workOrderSummarySelect;
+}>;
+
+export class WorkOrderSummaryResponseDto {
+  readonly id!: string;
+  readonly number!: string;
+  readonly complaintId!: string;
+  readonly status!: WorkOrderStatus;
+  readonly assignedAt!: Date;
+  readonly acceptedAt!: Date | null;
+  readonly startedAt!: Date | null;
+  readonly completedAt!: Date | null;
+  readonly cancelledAt!: Date | null;
+  readonly customer!: WorkOrderSummaryRecord['customer'];
+  readonly technician!: WorkOrderSummaryRecord['technician'];
+
+  constructor(record: WorkOrderSummaryRecord) {
+    Object.assign(this, record);
+  }
 }
 
 export const workOrderInclude = {

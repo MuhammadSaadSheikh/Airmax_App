@@ -1,0 +1,98 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { Role } from '@prisma/client';
+import {
+  CurrentUser,
+  type AuthUser,
+} from '../common/decorators/current-user.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
+import { UpdateComplaintStatusDto } from '../complaints/dto/complaint.dto';
+import {
+  CreatePackageDto,
+  UpdatePackageDto,
+} from '../packages/dto/package.dto';
+import { AdminService } from './admin.service';
+
+@Controller('admin')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN)
+export class AdminController {
+  constructor(private readonly admin: AdminService) {}
+
+  @Get('customers')
+  listCustomers(@Query() query: CursorPageQueryDto) {
+    return this.admin.listCustomers(query);
+  }
+
+  @Get('customers/:id')
+  getCustomer(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
+    return this.admin.getCustomer(id);
+  }
+
+  @Get('packages')
+  listPackages(@Query() query: CursorPageQueryDto) {
+    return this.admin.listPackages(query);
+  }
+
+  @Post('packages')
+  createPackage(@Body() input: CreatePackageDto) {
+    return this.admin.createPackage(input);
+  }
+
+  @Patch('packages/:id')
+  updatePackage(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() input: UpdatePackageDto,
+  ) {
+    return this.admin.updatePackage(id, input);
+  }
+
+  @Get('subscriptions')
+  listSubscriptions(@Query() query: CursorPageQueryDto) {
+    return this.admin.listSubscriptions(query);
+  }
+
+  @Get('payments')
+  listPayments(@Query() query: CursorPageQueryDto) {
+    return this.admin.listPayments(query);
+  }
+
+  @Get('complaints')
+  listComplaints(@Query() query: CursorPageQueryDto) {
+    return this.admin.listComplaints(query);
+  }
+
+  @Get('complaints/:id')
+  getComplaint(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @CurrentUser() actor: AuthUser,
+  ) {
+    return this.admin.getComplaint(id, actor);
+  }
+
+  @Patch('complaints/:id/status')
+  updateComplaintStatus(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() input: UpdateComplaintStatusDto,
+    @CurrentUser() actor: AuthUser,
+  ) {
+    return this.admin.updateComplaintStatus(id, input, actor);
+  }
+
+  @Get('audit')
+  listAudit(@Query() query: CursorPageQueryDto) {
+    return this.admin.listAudit(query);
+  }
+}

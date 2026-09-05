@@ -2,7 +2,8 @@
 
 The API now fails startup unless all of these values are present:
 
-- `JWT_ACCESS_SECRET`: at least 32 characters
+- `JWT_SECRET`: at least 32 characters (`JWT_ACCESS_SECRET` is accepted only as
+  a backwards-compatible alias)
 - `JWT_REFRESH_SECRET`: at least 32 characters and different from the access secret
 - `JWT_ISSUER`: expected JWT issuer
 - `JWT_AUDIENCE`: expected JWT audience

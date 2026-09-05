@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InvoiceStatus, Prisma } from '@prisma/client';
 import {
   AnalyticsResponseDto,
+  FoundationReportResponseDto,
   InvoiceMetricDto,
 } from './dto/analytics-response.dto';
 import { ReportsRepository } from './reports.repository';
@@ -37,6 +38,20 @@ export class ReportsService {
       pendingInvoices,
       overdueInvoices,
       cancelledInvoices,
+    });
+  }
+
+  async getFoundation() {
+    const snapshot = await this.reports.getAnalyticsSnapshot();
+    const paid = snapshot.invoices.find(
+      invoice => invoice.status === InvoiceStatus.PAID,
+    );
+    return new FoundationReportResponseDto({
+      customers: snapshot.customers,
+      subscriptions: snapshot.subscriptions,
+      revenue: paid?._sum.amount?.toString() ?? '0',
+      complaints: snapshot.openComplaints,
+      technicians: snapshot.technicians,
     });
   }
 }

@@ -11,6 +11,7 @@ export interface InfrastructureEnvironment extends Record<string, unknown> {
   LOG_LEVEL: LogLevel;
   DATABASE_URL: string;
   REDIS_URL: string;
+  JWT_SECRET?: string;
   ADMIN_ORIGIN?: string;
   MIKROTIK_BASE_URL?: string;
   MIKROTIK_USERNAME?: string;
@@ -24,7 +25,6 @@ const ENVIRONMENTS = new Set<RuntimeEnvironment>([
 ]);
 const LOG_LEVELS = new Set<LogLevel>(['error', 'warn', 'log', 'debug']);
 const PRODUCTION_SECRET_KEYS = [
-  'JWT_ACCESS_SECRET',
   'JWT_REFRESH_SECRET',
   'JWT_ISSUER',
   'JWT_AUDIENCE',
@@ -190,11 +190,23 @@ function validateAdminOrigins(
 
 function validateProductionSecurity(input: Record<string, unknown>): void {
   for (const key of PRODUCTION_SECRET_KEYS) requiredString(input, key);
-  const accessSecret = requiredString(input, 'JWT_ACCESS_SECRET');
+  const canonicalAccessSecret = optionalString(input, 'JWT_SECRET');
+  const legacyAccessSecret = optionalString(input, 'JWT_ACCESS_SECRET');
+  if (
+    canonicalAccessSecret &&
+    legacyAccessSecret &&
+    canonicalAccessSecret !== legacyAccessSecret
+  ) {
+    throw new Error(
+      'JWT_SECRET and JWT_ACCESS_SECRET must match when both are configured',
+    );
+  }
+  const accessSecret = canonicalAccessSecret ?? legacyAccessSecret;
+  if (!accessSecret) throw new Error('JWT_SECRET must be configured');
   const refreshSecret = requiredString(input, 'JWT_REFRESH_SECRET');
   const otpPepper = requiredString(input, 'OTP_PEPPER');
   for (const [key, value] of [
-    ['JWT_ACCESS_SECRET', accessSecret],
+    ['JWT_SECRET', accessSecret],
     ['JWT_REFRESH_SECRET', refreshSecret],
     ['OTP_PEPPER', otpPepper],
   ] as const) {

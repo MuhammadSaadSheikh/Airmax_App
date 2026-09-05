@@ -8,5 +8,6 @@ import { PackagesService } from './packages.service';
 @Module({
   controllers: [PackagesController],
   providers: [PackagesService, PackagesRepository, JwtAuthGuard, RolesGuard],
+  exports: [PackagesService],
 })
 export class PackagesModule {}

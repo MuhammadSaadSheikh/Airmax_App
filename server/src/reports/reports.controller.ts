@@ -15,4 +15,9 @@ export class ReportsController {
   analytics() {
     return this.reports.getAnalytics();
   }
+
+  @Get('foundation')
+  foundation() {
+    return this.reports.getFoundation();
+  }
 }

@@ -56,4 +56,15 @@ async function bootstrap() {
     'Bootstrap',
   );
 }
-void bootstrap();
+void bootstrap().catch(error => {
+  Logger.error(
+    JSON.stringify({
+      timestamp: new Date().toISOString(),
+      level: 'error',
+      event: 'api.start_failed',
+      error: error instanceof Error ? error.name : 'UnknownError',
+    }),
+    'Bootstrap',
+  );
+  process.exitCode = 1;
+});
