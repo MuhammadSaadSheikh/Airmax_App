@@ -1,24 +1,58 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { resolveAirmaxApiUrl } from '@/lib/config';
-
+import { ApiError } from '@/lib/backend';
+import { cookieOptions, login, logout, SESSION_COOKIE } from '@/lib/session';
+import { requireSameOrigin } from '@/lib/route-security';
+export const runtime = 'nodejs';
 export async function POST(request: Request) {
-  const body = await request.json();
-  const response = await fetch(`${resolveAirmaxApiUrl()}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  try {
+    requireSameOrigin(request);
+    const body = await request.json();
+    if (
+      typeof body.identifier !== 'string' ||
+      typeof body.password !== 'string' ||
+      body.identifier.length > 254 ||
+      body.password.length > 128
+    )
+      throw new ApiError(400, 'Enter valid credentials');
+    const jar = await cookies();
+    await logout(jar.get(SESSION_COOKIE)?.value).catch(() => undefined);
+    const id = await login(body.identifier, body.password);
+    jar.set(SESSION_COOKIE, id, cookieOptions);
+    return NextResponse.json(
+      { data: { authenticated: true }, meta: {} },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
+  } catch (error) {
+    return failure(error);
   }
-  const session = await response.json();
-  (await cookies()).set('airmax_access', session.accessToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 900,
-    path: '/',
-  });
-  return NextResponse.json({ user: session.user });
+}
+export async function DELETE(request: Request) {
+  try {
+    requireSameOrigin(request);
+    const jar = await cookies();
+    const id = jar.get(SESSION_COOKIE)?.value;
+    jar.delete(SESSION_COOKIE);
+    await logout(id);
+    return new NextResponse(null, { status: 204 });
+  } catch (error) {
+    return failure(error);
+  }
+}
+function failure(error: unknown) {
+  return NextResponse.json(
+    {
+      data: null,
+      errors: [
+        {
+          message:
+            error instanceof ApiError ? error.message : 'Invalid request',
+        },
+      ],
+    },
+    {
+      status: error instanceof ApiError ? error.status : 400,
+      headers: { 'Cache-Control': 'no-store' },
+    },
+  );
 }

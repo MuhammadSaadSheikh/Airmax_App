@@ -1,0 +1,78 @@
+export type Foundation = {
+  customers: number;
+  subscriptions: number;
+  revenue: string;
+  complaints: number;
+  technicians: number;
+};
+export type Customer = {
+  id: string;
+  name: string;
+  accountNumber: string;
+  connectionId: string | null;
+  status: string;
+  phone: string;
+  email: string | null;
+  serviceAddress: string | null;
+  installationDate: string | null;
+};
+export type Package = {
+  id: string;
+  name: string;
+  speedMbps: number;
+  price: string;
+  billingPeriod: string;
+  status: string;
+};
+export type Subscription = {
+  id: string;
+  customer: { name: string };
+  package: { name: string; price: string };
+  status: string;
+  startsAt: string;
+  endsAt: string | null;
+};
+export type Payment = {
+  id: string;
+  invoiceNumber: string;
+  customer: { name: string };
+  amount: string;
+  paymentMethod: string;
+  status: string;
+  processedAt: string | null;
+};
+export type Complaint = {
+  id: string;
+  ticketNumber: number;
+  customer: { name: string };
+  title: string | null;
+  category: string;
+  technician: { name: string } | null;
+  status: string;
+};
+export type ComplaintDetail = Complaint & {
+  description: string;
+  workOrders: { id: string; status: string }[];
+};
+export type Audit = {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  actor: { name: string } | null;
+  createdAt: string;
+};
+export type CustomerSubscription = {
+  id: string;
+  status: string;
+  package: { name: string };
+  startsAt: string;
+  endsAt: string | null;
+};
+export type Invoice = {
+  id: string;
+  number: string;
+  amount: string;
+  status: string;
+  dueDate: string;
+};

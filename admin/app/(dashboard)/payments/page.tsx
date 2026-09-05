@@ -1,1 +1,41 @@
-import{ResourcePage}from'@/components/resource-page';export default function Page(){return <ResourcePage title="Payments" description="Invoices, transactions and collection status" action="Generate bills" columns={['Invoice','Customer','Amount','Due','Status']} rows={[["AMX-2608-1042","Ahmed Khan","Rs. 3,500","10 Aug","Unpaid"],["AMX-2608-1188","Sara Ali","Rs. 2,500","10 Aug","Paid"],["AMX-2608-1204","Hamza Noor","Rs. 1,500","10 Aug","Overdue"]]}/>}
+'use client';
+import Link from 'next/link';
+import { ResourcePage } from '@/components/resource-page';
+import { Pagination, useCursor } from '@/components/data-controls';
+import { useApi } from '@/lib/use-api';
+import type { Payment } from '@/lib/models';
+export default function Page() {
+  const page = useCursor();
+  const state = useApi<Payment[]>('/admin/payments' + page.query);
+  return (
+    <>
+      <ResourcePage
+        title="Payments"
+        description="Invoices, transactions and collection status"
+        columns={['Invoice', 'Customer', 'Amount', 'Method', 'Status']}
+        rows={(state.data ?? []).map(row => [
+          row.invoiceNumber,
+          row.customer.name,
+          `Rs. ${row.amount}`,
+          row.paymentMethod,
+          row.status,
+        ])}
+        {...state}
+        retry={state.reload}
+      >
+        <Link className="mb-5 block text-[#00c8ff]" href="/subscriptions">
+          View subscriptions →
+        </Link>
+      </ResourcePage>
+      <Pagination
+        previous={page.previous}
+        next={
+          state.pagination?.nextCursor
+            ? () => page.next(state.pagination!.nextCursor!)
+            : undefined
+        }
+        disabled={state.loading}
+      />
+    </>
+  );
+}

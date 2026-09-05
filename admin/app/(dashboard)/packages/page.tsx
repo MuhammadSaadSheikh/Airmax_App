@@ -1,1 +1,162 @@
-import{ResourcePage}from'@/components/resource-page';export default function Page(){return <ResourcePage title="Packages" description="Speed profiles and monthly pricing" action="Create package" columns={['Name','Speed','Price','Subscribers','Status']} rows={[["Basic","20 Mbps","Rs. 1,500","624","Active"],["Air Plus","50 Mbps","Rs. 2,500","981","Active"],["Premium","100 Mbps","Rs. 3,500","1,122","Active"]]}/>}
+'use client';
+import { useState } from 'react';
+import { ResourcePage } from '@/components/resource-page';
+import {
+  buttonClass,
+  fieldClass,
+  Pagination,
+  useCursor,
+} from '@/components/data-controls';
+import { api } from '@/lib/api';
+import { useApi } from '@/lib/use-api';
+import type { Package } from '@/lib/models';
+export default function Page() {
+  const page = useCursor();
+  const state = useApi<Package[]>('/admin/packages' + page.query);
+  const [editing, setEditing] = useState<Package | 'new' | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing || busy) return;
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setError('');
+    try {
+      await api(
+        editing === 'new' ? '/admin/packages' : `/admin/packages/${editing.id}`,
+        {
+          method: editing === 'new' ? 'POST' : 'PATCH',
+          body: JSON.stringify({
+            name: form.get('name'),
+            speedMbps: Number(form.get('speedMbps')),
+            price: Number(form.get('price')),
+            billingPeriod: form.get('billingPeriod'),
+          }),
+        },
+      );
+      setEditing(null);
+      state.reload();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Save failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+  const current = editing && editing !== 'new' ? editing : undefined;
+  return (
+    <>
+      <ResourcePage
+        title="Packages"
+        description="Speed profiles and pricing"
+        action="Create package"
+        onAction={() => {
+          setError('');
+          setEditing('new');
+        }}
+        columns={['Name', 'Speed', 'Price', 'Billing period', 'Status']}
+        rows={(state.data ?? []).map(row => [
+          <button
+            key={row.id}
+            className="text-[#00c8ff]"
+            onClick={() => {
+              setError('');
+              setEditing(row);
+            }}
+          >
+            {row.name}
+          </button>,
+          `${row.speedMbps} Mbps`,
+          `Rs. ${row.price}`,
+          row.billingPeriod,
+          row.status,
+        ])}
+        {...state}
+        retry={state.reload}
+      />
+      <Pagination
+        previous={page.previous}
+        next={
+          state.pagination?.nextCursor
+            ? () => page.next(state.pagination!.nextCursor!)
+            : undefined
+        }
+        disabled={state.loading}
+      />
+      {editing && (
+        <form
+          key={current?.id ?? 'new'}
+          onSubmit={save}
+          className="panel mt-5 space-y-4 p-6"
+        >
+          <h2 className="text-lg font-bold">
+            {current ? 'Edit package' : 'Create package'}
+          </h2>
+          <label className="block">
+            Name
+            <input
+              name="name"
+              required
+              minLength={2}
+              maxLength={100}
+              defaultValue={current?.name}
+              className={fieldClass}
+            />
+          </label>
+          <label className="block">
+            Speed (Mbps)
+            <input
+              name="speedMbps"
+              type="number"
+              required
+              min={1}
+              max={100000}
+              defaultValue={current?.speedMbps}
+              className={fieldClass}
+            />
+          </label>
+          <label className="block">
+            Price (Rs.)
+            <input
+              name="price"
+              type="number"
+              required
+              min="0.01"
+              step="0.01"
+              defaultValue={current?.price}
+              className={fieldClass}
+            />
+          </label>
+          <label className="block">
+            Billing period
+            <select
+              name="billingPeriod"
+              defaultValue={current?.billingPeriod ?? 'MONTHLY'}
+              className={fieldClass}
+            >
+              {['MONTHLY', 'QUARTERLY', 'SEMI_ANNUAL', 'ANNUAL'].map(value => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          </label>
+          {error && (
+            <p role="alert" className="text-rose-400">
+              {error}
+            </p>
+          )}
+          <button disabled={busy} className={buttonClass}>
+            {busy ? 'Saving…' : 'Save package'}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            className="ml-5"
+            onClick={() => setEditing(null)}
+          >
+            Cancel
+          </button>
+        </form>
+      )}
+    </>
+  );
+}

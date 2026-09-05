@@ -1,17 +1,19 @@
-import { cookies } from 'next/headers';
-import { resolveAirmaxApiUrl } from './config';
-
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = (await cookies()).get('airmax_access')?.value;
-  const response = await fetch(`${resolveAirmaxApiUrl()}${path}`, {
+import type { Envelope } from './backend';
+export async function api<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<Envelope<T>> {
+  const response = await fetch(`/api/backend${path}`, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-      ...init?.headers,
-    },
     cache: 'no-store',
+    headers: { 'Content-Type': 'application/json' },
   });
-  if (!response.ok) throw new Error(`AIRMAX API ${response.status}`);
-  return response.json() as Promise<T>;
+  const body = await response.json();
+  if (response.status === 401 || response.status === 403) {
+    window.location.assign('/login');
+    throw new Error('Administrator sign-in required');
+  }
+  if (!response.ok)
+    throw new Error(body.errors?.[0]?.message ?? 'Request failed');
+  return body;
 }
