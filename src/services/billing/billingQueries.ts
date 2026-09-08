@@ -1,5 +1,6 @@
 import {
   useMutation,
+  useInfiniteQuery,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -7,11 +8,20 @@ import {
 import { paymentApiService } from '@/services/api/payment/payment.service';
 import { queryKeys } from '@/services/query/queryKeys';
 import { billingCenterService } from './billingService';
+import { buildCurrentBill } from './billingServiceFactory';
 
-export function currentBillQueryOptions(customerId: string) {
+export function currentBillQueryOptions(
+  customerId: string,
+  client?: QueryClient,
+) {
   return {
     queryKey: queryKeys.currentBill(customerId),
-    queryFn: () => billingCenterService.getCurrentBill(customerId),
+    queryFn: () =>
+      client
+        ? client
+            .fetchQuery(customerInvoicesQueryOptions(customerId))
+            .then(buildCurrentBill)
+        : billingCenterService.getCurrentBill(customerId),
     staleTime: 30_000,
   } as const;
 }
@@ -86,8 +96,9 @@ export async function invalidateBillingQueries(
 }
 
 export function useCurrentBill(customerId: string | undefined) {
+  const client = useQueryClient();
   return useQuery({
-    ...currentBillQueryOptions(customerId ?? 'pending'),
+    ...currentBillQueryOptions(customerId ?? 'pending', client),
     enabled: Boolean(customerId),
   });
 }
@@ -143,5 +154,44 @@ export function useInitiatePayment(
         invoiceId: receipt.invoiceId,
         connectionId,
       }),
+  });
+}
+
+// The frozen customer API returns an invoice array, not a server cursor.
+// Page the payment fan-out in five-invoice batches and reuse the invoice cache.
+export function paymentHistoryPageOptions(
+  customerId: string,
+  client: QueryClient,
+) {
+  return {
+    queryKey: [...queryKeys.paymentHistory(customerId), 'pages'],
+    initialPageParam: 0,
+    staleTime: 30_000,
+    queryFn: async ({ pageParam }: { pageParam: number }) => {
+      const invoices = await client.fetchQuery(
+        customerInvoicesQueryOptions(customerId),
+      );
+      const batch = invoices.slice(pageParam, pageParam + 5);
+      const payments = (
+        await Promise.all(
+          batch.map(invoice =>
+            paymentApiService.getInvoicePayments(invoice.id),
+          ),
+        )
+      ).flat();
+      return {
+        payments,
+        next: pageParam + 5 < invoices.length ? pageParam + 5 : undefined,
+      };
+    },
+    getNextPageParam: (last: { next: number | undefined }) => last.next,
+  };
+}
+
+export function usePagedPaymentHistory(customerId: string | undefined) {
+  const client = useQueryClient();
+  return useInfiniteQuery({
+    ...paymentHistoryPageOptions(customerId ?? 'pending', client),
+    enabled: Boolean(customerId),
   });
 }

@@ -3,6 +3,7 @@ const mockGetInvoices = jest.fn();
 const mockGetInvoice = jest.fn();
 const mockGetPaymentHistory = jest.fn();
 const mockGetPaymentById = jest.fn();
+const mockGetInvoicePayments = jest.fn();
 const mockProcessPayment = jest.fn();
 
 jest.mock('../src/services/billing/billingService', () => ({
@@ -18,6 +19,7 @@ jest.mock('../src/services/billing/billingService', () => ({
 jest.mock('../src/services/api/payment/payment.service', () => ({
   paymentApiService: {
     getPaymentById: (...args: unknown[]) => mockGetPaymentById(...args),
+    getInvoicePayments: (...args: unknown[]) => mockGetInvoicePayments(...args),
   },
 }));
 
@@ -29,6 +31,7 @@ import {
   invoiceDetailQueryOptions,
   paymentDetailQueryOptions,
   paymentHistoryQueryOptions,
+  paymentHistoryPageOptions,
 } from '../src/services/billing/billingQueries';
 import { billingCenterService } from '../src/services/billing/billingService';
 import { queryKeys } from '../src/services/query/queryKeys';
@@ -132,6 +135,49 @@ describe('Phase 4.4E billing and payment React Query integration', () => {
     await invalidateBillingQueries(client, { customerId, invoiceId });
     await client.fetchQuery(options);
     expect(mockGetInvoices).toHaveBeenCalledTimes(2);
+    client.clear();
+  });
+});
+
+describe('Phase 4.5 bounded transaction history', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetInvoicePayments.mockResolvedValue([]);
+  });
+  it('loads five invoices per payment page and reuses the invoice query cache', async () => {
+    const client = createQueryClient();
+    mockGetInvoices.mockResolvedValue(
+      Array.from({ length: 12 }, (_, index) => ({ id: `invoice-${index}` })),
+    );
+    const options = paymentHistoryPageOptions(customerId, client);
+    const first = await options.queryFn({ pageParam: 0 });
+    expect(first.next).toBe(5);
+    expect(mockGetInvoicePayments).toHaveBeenCalledTimes(5);
+    const second = await options.queryFn({ pageParam: first.next! });
+    expect(second.next).toBe(10);
+    expect(mockGetInvoicePayments).toHaveBeenCalledTimes(10);
+    const last = await options.queryFn({ pageParam: second.next! });
+    expect(last.next).toBeUndefined();
+    expect(mockGetInvoicePayments).toHaveBeenCalledTimes(12);
+    expect(mockGetInvoices).toHaveBeenCalledTimes(1);
+    client.clear();
+  });
+  it('current bill and invoice list share the same cached request', async () => {
+    const client = createQueryClient();
+    mockGetInvoices.mockResolvedValue([
+      {
+        ...invoice,
+        dueDate: '2026-09-20T00:00:00Z',
+        billingEnd: '2026-09-30T00:00:00Z',
+        billingPeriod: 'monthly',
+        packageName: 'Live package',
+      },
+    ]);
+    await Promise.all([
+      client.fetchQuery(currentBillQueryOptions(customerId, client)),
+      client.fetchQuery(customerInvoicesQueryOptions(customerId)),
+    ]);
+    expect(mockGetInvoices).toHaveBeenCalledTimes(1);
     client.clear();
   });
 });

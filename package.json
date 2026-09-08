@@ -5,8 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "react-native start",
-    "android": "react-native run-android --mode mockDebug --appIdSuffix mock --active-arch-only",
-    "android:all-architectures": "react-native run-android --mode mockDebug --appIdSuffix mock",
+    "android": "react-native run-android --mode developmentLiveDebug --appIdSuffix dev --active-arch-only",
+    "android:all-architectures": "react-native run-android --mode developmentLiveDebug --appIdSuffix dev",
     "android:live": "react-native run-android --mode developmentLiveDebug --appIdSuffix dev --active-arch-only",
     "android:staging": "react-native run-android --mode stagingDebug --appIdSuffix staging --active-arch-only",
     "android:production": "react-native run-android --mode productionDebug --active-arch-only",
@@ -25,7 +25,9 @@
     "test:artifacts": "node --test scripts/artifacts/*.test.js",
     "release:validate": "node scripts/release/validate-release-foundation.js",
     "test:release": "node --test scripts/release/*.test.js",
-    "ci:policy": "node scripts/ci/validate-pr-ci.js && node scripts/artifacts/validate-artifact-policy.js && node scripts/release/validate-release-foundation.js && node --test scripts/ci/*.test.js scripts/artifacts/*.test.js scripts/release/*.test.js"
+    "ci:policy": "node scripts/ci/validate-pr-ci.js && node scripts/artifacts/validate-artifact-policy.js && node scripts/release/validate-release-foundation.js && node --test scripts/ci/*.test.js scripts/artifacts/*.test.js scripts/release/*.test.js",
+    "android:mock": "react-native run-android --mode mockDebug --appIdSuffix mock --active-arch-only",
+    "android:mock:all-architectures": "react-native run-android --mode mockDebug --appIdSuffix mock"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

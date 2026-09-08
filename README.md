@@ -17,6 +17,8 @@ npm --prefix admin ci
 npm start
 ```
 
+The default Android/iOS development builds use real APIs. Android emulator requests target `http://10.0.2.2:4000/api/v1`; iOS simulator requests target `http://localhost:4000/api/v1`. Start the local backend first. Use `npm run android:mock` only for isolated demos/tests. See [Phase 4.5 mobile integration review](docs/mobile-backend-integration.md) for route mappings and verification limits.
+
 Run `npm run android` or `npm run ios` for the native mobile app, `npm --prefix server run dev` for the API, and `npm --prefix admin run dev` for the web dashboard. The Android development command builds only the connected device architecture to keep native builds fast and disk-efficient; use `npm run android:all-architectures` only when an all-ABI debug artifact is specifically required.
 
 See [docs/architecture.md](docs/architecture.md) for service boundaries and [server/README.md](server/README.md) for the REST route map.

@@ -1,3 +1,4 @@
+import { NoCurrentInvoiceError } from '@/services/billing/billingServiceFactory';
 import { StyleSheet, View } from 'react-native';
 import {
   AppHeader,
@@ -5,6 +6,7 @@ import {
   AppText,
   BillingSkeleton,
   ErrorState,
+  EmptyState,
   Row,
   Surface,
 } from '@/components';
@@ -24,14 +26,15 @@ export default function BillingCenterScreen() {
   const customerId = profileQuery.data?.id;
   const billQuery = useCurrentBill(customerId);
   const invoiceQuery = useCustomerInvoices(customerId);
-  if (profileQuery.isPending || billQuery.isPending || invoiceQuery.isPending)
+  if (billQuery.error instanceof NoCurrentInvoiceError)
     return (
       <AppScreen>
-        <AppHeader
-          title="Billing center"
-          subtitle="Loading your billing information"
+        <AppHeader title="Billing" showBack />
+        <EmptyState
+          title="No current invoice"
+          message="Your bill will appear when an invoice is issued."
+          icon="receipt-outline"
         />
-        <BillingSkeleton />
       </AppScreen>
     );
   if (profileQuery.isError || billQuery.isError || invoiceQuery.isError)
@@ -47,6 +50,16 @@ export default function BillingCenterScreen() {
             void invoiceQuery.refetch();
           }}
         />
+      </AppScreen>
+    );
+  if (profileQuery.isPending || billQuery.isPending || invoiceQuery.isPending)
+    return (
+      <AppScreen>
+        <AppHeader
+          title="Billing center"
+          subtitle="Loading your billing information"
+        />
+        <BillingSkeleton />
       </AppScreen>
     );
   const current = billQuery.data;

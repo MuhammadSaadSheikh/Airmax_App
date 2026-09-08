@@ -106,9 +106,7 @@ describe('Phase 4.4F production API services and mapping', () => {
     await expect(
       liveComplaintApiService.getComplaintById('complaint/1'),
     ).resolves.toMatchObject({ id: 'complaint-1', status: 'assigned' });
-    expect(mockApiRequest.mock.calls[0]?.[0]).toBe(
-      '/customers/customer%2F1/complaints',
-    );
+    expect(mockApiRequest.mock.calls[0]?.[0]).toBe('/complaints/my');
     expect(mockApiRequest.mock.calls[1]?.[0]).toBe('/complaints/complaint%2F1');
   });
 

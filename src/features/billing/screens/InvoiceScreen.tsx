@@ -29,7 +29,7 @@ export default function InvoiceScreen() {
     [navigation],
   );
   const separator = useCallback(() => <View style={styles.separator} />, []);
-  if (profileQuery.isPending || query.isPending)
+  if (!profileQuery.isError && (profileQuery.isPending || query.isPending))
     return (
       <AppScreen>
         <AppHeader title="Invoice center" showBack />

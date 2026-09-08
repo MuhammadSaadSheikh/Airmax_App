@@ -1,3 +1,4 @@
+import { NetworkError } from '@/services/api/errors';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -10,6 +11,7 @@ import {
   DashboardSkeleton,
   EmptyState,
   ErrorState,
+  OfflineBanner,
 } from '@/components';
 import {
   CurrentPlanCard,
@@ -158,6 +160,24 @@ export default function CustomerHomeScreen() {
         }
       />
 
+      <OfflineBanner
+        visible={[
+          customerQuery.error,
+          subscriptionsQuery.error,
+          invoicesQuery.error,
+          complaintsQuery.error,
+          notificationsQuery.error,
+        ].some(error => error instanceof NetworkError)}
+        onRetry={() => {
+          void customerQuery.refetch();
+          if (customerId) {
+            void subscriptionsQuery.refetch();
+            void invoicesQuery.refetch();
+            void complaintsQuery.refetch();
+          }
+          void notificationsQuery.refetch();
+        }}
+      />
       {customerQuery.isPending ? (
         <DashboardSkeleton />
       ) : customerQuery.isError || !customerQuery.data ? (

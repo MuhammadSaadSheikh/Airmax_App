@@ -1,3 +1,4 @@
+import { NoCurrentInvoiceError } from '@/services/billing/billingServiceFactory';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
@@ -6,6 +7,7 @@ import {
   AppScreen,
   AppText,
   ErrorState,
+  EmptyState,
   PrimaryButton,
   SkeletonCard,
   Surface,
@@ -44,11 +46,15 @@ export default function PaymentMethodsScreen() {
       );
     }
   }, [billQuery.data, mutation, navigation, selected]);
-  if (profileQuery.isPending || billQuery.isPending || methodsQuery.isPending)
+  if (billQuery.error instanceof NoCurrentInvoiceError)
     return (
       <AppScreen>
-        <AppHeader title="Payment center" showBack />
-        <SkeletonCard lines={6} />
+        <AppHeader title="Billing" showBack />
+        <EmptyState
+          title="No current invoice"
+          message="Your bill will appear when an invoice is issued."
+          icon="receipt-outline"
+        />
       </AppScreen>
     );
   if (profileQuery.isError || billQuery.isError || methodsQuery.isError)
@@ -63,6 +69,24 @@ export default function PaymentMethodsScreen() {
             void billQuery.refetch();
             void methodsQuery.refetch();
           }}
+        />
+      </AppScreen>
+    );
+  if (profileQuery.isPending || billQuery.isPending || methodsQuery.isPending)
+    return (
+      <AppScreen>
+        <AppHeader title="Payment center" showBack />
+        <SkeletonCard lines={6} />
+      </AppScreen>
+    );
+  if (!methodsQuery.data.length)
+    return (
+      <AppScreen>
+        <AppHeader title="Payment center" showBack />
+        <EmptyState
+          title="Online payment unavailable"
+          message="Payment history and invoices remain available. Online payment methods have not been configured."
+          icon="card-outline"
         />
       </AppScreen>
     );

@@ -100,7 +100,14 @@ export function apiErrorForResponse(
     return new ValidationError(message, status, body, 'VALIDATION_ERROR');
   }
   if (status >= 500) {
-    return new ServerError(message, status, body, 'SERVER_ERROR');
+    const safeMessage =
+      'The service is temporarily unavailable. Please try again.';
+    return new ServerError(
+      safeMessage,
+      status,
+      { code: body?.code, requestId: parsed.requestId, message: safeMessage },
+      'SERVER_ERROR',
+    );
   }
   return new ApiError(message, status, body, 'API_ERROR');
 }

@@ -1,38 +1,7 @@
 import type { InvoiceApiService } from '@/services/api/invoice/invoice.models';
 import type { PaymentApiService } from '@/services/api/payment/payment.models';
 import type { BillingService } from './billingService';
-import type { PaymentMethod } from './models';
-
-const methods: PaymentMethod[] = [
-  {
-    id: 'card-4242',
-    type: 'card',
-    name: 'Visa',
-    detail: '•••• 4242',
-    isDefault: true,
-  },
-  {
-    id: 'wallet-8831',
-    type: 'wallet',
-    name: 'JazzCash',
-    detail: '•••• 8831',
-    isDefault: false,
-  },
-  {
-    id: 'bank',
-    type: 'bank',
-    name: 'Bank transfer',
-    detail: 'Secure account transfer',
-    isDefault: false,
-  },
-];
-
-function paymentMethodCode(methodId: string): string {
-  const method = methods.find(item => item.id === methodId);
-  if (method?.type === 'card') return 'CARD';
-  if (method?.type === 'wallet') return 'WALLET';
-  return 'BANK_TRANSFER';
-}
+import type { Invoice, PaymentMethod, CurrentBillSnapshot } from './models';
 
 function billingCycleLabel(value: string): string {
   return value
@@ -47,41 +16,53 @@ export function createPaymentIdempotencyKey(): string {
     .slice(2, 12)}`;
 }
 
+export class NoCurrentInvoiceError extends Error {
+  constructor() {
+    super('No current invoice is available.');
+  }
+}
+
+export function buildCurrentBill(
+  customerInvoices: Invoice[],
+): CurrentBillSnapshot {
+  const current =
+    customerInvoices.find(
+      invoice => invoice.status === 'pending' || invoice.status === 'overdue',
+    ) ?? customerInvoices.find(invoice => invoice.status !== 'cancelled');
+  if (!current) throw new NoCurrentInvoiceError();
+  const dueTime = new Date(current.dueDate).getTime();
+  const daysRemaining = Number.isFinite(dueTime)
+    ? Math.max(0, Math.ceil((dueTime - Date.now()) / 86_400_000))
+    : 0;
+  return {
+    invoice: current,
+    summary: {
+      currentAmount:
+        current.status === 'pending' || current.status === 'overdue'
+          ? current.amount
+          : 0,
+      dueDate: current.dueDate,
+      status: current.status,
+      nextBillingDate: current.billingEnd,
+      daysRemaining,
+      billingCycle: billingCycleLabel(current.billingPeriod),
+      packageName: current.packageName,
+      renewalStatus: 'automatic',
+    },
+  };
+}
+
 export function createBillingCenterService(
   invoices: InvoiceApiService,
   payments: PaymentApiService,
   resolveCustomerId: (reference: string) => string = reference => reference,
+  methods: PaymentMethod[] = [],
 ): BillingService {
   return {
     async getCurrentBill(customerReference) {
       const customerId = resolveCustomerId(customerReference);
       const customerInvoices = await invoices.getCustomerInvoices(customerId);
-      const current =
-        customerInvoices.find(
-          invoice =>
-            invoice.status === 'pending' || invoice.status === 'overdue',
-        ) ?? customerInvoices.find(invoice => invoice.status !== 'cancelled');
-      if (!current) throw new Error('Customer invoice not found');
-      const dueTime = new Date(current.dueDate).getTime();
-      const daysRemaining = Number.isFinite(dueTime)
-        ? Math.max(0, Math.ceil((dueTime - Date.now()) / 86_400_000))
-        : 0;
-      return {
-        invoice: current,
-        summary: {
-          currentAmount:
-            current.status === 'pending' || current.status === 'overdue'
-              ? current.amount
-              : 0,
-          dueDate: current.dueDate,
-          status: current.status,
-          nextBillingDate: current.billingEnd,
-          daysRemaining,
-          billingCycle: billingCycleLabel(current.billingPeriod),
-          packageName: current.packageName,
-          renewalStatus: 'automatic',
-        },
-      };
+      return buildCurrentBill(customerInvoices);
     },
 
     async getInvoices(customerReference) {
@@ -114,10 +95,19 @@ export function createBillingCenterService(
     },
 
     async processPayment(invoiceId, methodId, idempotencyKey) {
-      const method = methods.find(item => item.id === methodId) ?? methods[0]!;
+      const method = methods.find(item => item.id === methodId);
+      if (!method)
+        throw new Error(
+          'Payment initiation is unavailable without a configured payment method.',
+        );
       const payment = await payments.initiatePayment({
         invoiceId,
-        paymentMethod: paymentMethodCode(methodId),
+        paymentMethod:
+          method.type === 'card'
+            ? 'CARD'
+            : method.type === 'wallet'
+              ? 'WALLET'
+              : 'BANK_TRANSFER',
         idempotencyKey: idempotencyKey ?? createPaymentIdempotencyKey(),
         metadata: { channel: 'airmax-mobile' },
       });

@@ -7,10 +7,8 @@ import {
 import type { ComplaintApiService, ComplaintDto } from './complaint.models';
 
 export const liveComplaintApiService: ComplaintApiService = {
-  async getCustomerComplaints(customerId) {
-    const complaints = await apiRequest<ComplaintDto[]>(
-      `/customers/${encodeURIComponent(customerId)}/complaints`,
-    );
+  async getCustomerComplaints() {
+    const complaints = await apiRequest<ComplaintDto[]>('/complaints/my');
     return complaints.map(mapComplaintListDto);
   },
 
