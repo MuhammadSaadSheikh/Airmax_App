@@ -1,0 +1,56 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+const requirements: Record<string, Record<string, string[]>> = {
+  PAYMENT_PROVIDER: {
+    stripe: ['PAYMENT_SECRET', 'PAYMENT_WEBHOOK_SECRET', 'PAYMENT_CURRENCY'],
+  },
+  OTP_PROVIDER: {
+    twilio: [
+      'OTP_API_KEY',
+      'TWILIO_ACCOUNT_SID',
+      'TWILIO_API_KEY_SID',
+      'SMS_FROM',
+    ],
+  },
+  SMS_PROVIDER: {
+    twilio: [
+      'SMS_API_KEY',
+      'TWILIO_ACCOUNT_SID',
+      'TWILIO_API_KEY_SID',
+      'SMS_FROM',
+    ],
+  },
+  EMAIL_PROVIDER: { resend: ['EMAIL_API_KEY', 'EMAIL_FROM'] },
+  PUSH_PROVIDER: { onesignal: ['PUSH_API_KEY', 'ONESIGNAL_APP_ID'] },
+  STORAGE_PROVIDER: { s3: ['AWS_BUCKET', 'AWS_REGION'] },
+};
+@Injectable()
+export class ExternalConfig {
+  constructor(private readonly config: ConfigService) {
+    for (const [key, providers] of Object.entries(requirements)) {
+      const selected = this.get(key) || 'disabled';
+      if (selected === 'disabled') continue;
+      if (!providers[selected]) throw new Error(`${key} is unsupported`);
+      for (const required of providers[selected]) {
+        const value = this.get(required);
+        if (!value || value.startsWith('replace-with-'))
+          throw new Error(`${required} must be configured`);
+      }
+    }
+    if (!!this.get('AWS_ACCESS_KEY') !== !!this.get('AWS_SECRET_KEY'))
+      throw new Error('AWS credentials must be configured together');
+    if (
+      this.enabled('PAYMENT_PROVIDER') &&
+      !['pkr', 'usd', 'eur', 'gbp'].includes(this.get('PAYMENT_CURRENCY'))
+    )
+      throw new Error(
+        'PAYMENT_CURRENCY must be a supported two-decimal currency',
+      );
+  }
+  get(key: string): string {
+    return this.config.get<string>(key)?.trim() || '';
+  }
+  enabled(key: string): boolean {
+    return !!this.get(key) && this.get(key) !== 'disabled';
+  }
+}

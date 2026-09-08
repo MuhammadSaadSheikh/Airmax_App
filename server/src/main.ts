@@ -11,6 +11,7 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     cors: false,
     bodyParser: false,
+    rawBody: true,
   });
   const config = app.get(ConfigService);
   const bodyLimit = config.getOrThrow<number>('REQUEST_BODY_LIMIT_BYTES');

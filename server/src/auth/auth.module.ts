@@ -4,15 +4,13 @@ import {
   AUTH_THROTTLER_NAME,
   AUTH_RATE_LIMITS,
 } from '../common/security/auth-rate-limits';
-import {
-  OTP_DELIVERY_PROVIDER,
-  UnavailableOtpDeliveryProvider,
-} from '../common/security/otp-delivery.provider';
+import { ExternalModule } from '../integrations/external/external.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 
 @Module({
   imports: [
+    ExternalModule,
     ThrottlerModule.forRoot([
       {
         name: AUTH_THROTTLER_NAME,
@@ -22,14 +20,6 @@ import { AuthService } from './auth.service';
     ]),
   ],
   controllers: [AuthController],
-  providers: [
-    AuthService,
-    ThrottlerGuard,
-    UnavailableOtpDeliveryProvider,
-    {
-      provide: OTP_DELIVERY_PROVIDER,
-      useExisting: UnavailableOtpDeliveryProvider,
-    },
-  ],
+  providers: [AuthService, ThrottlerGuard],
 })
 export class AuthModule {}

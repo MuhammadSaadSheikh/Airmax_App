@@ -530,3 +530,15 @@ model RefreshToken {
 
   @@index([userId, expiresAt])
 }
+
+// Phase 4.6: receipts commit atomically with the payment state transition.
+model ExternalWebhookEvent {
+  id        String   @id
+  provider  String
+  type      String
+  paymentId String   @db.Uuid
+  outcome   String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([paymentId, createdAt])
+}
