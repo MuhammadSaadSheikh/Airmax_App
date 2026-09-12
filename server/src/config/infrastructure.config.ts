@@ -1,3 +1,4 @@
+import { validateMikroTikConfig } from '../integrations/mikrotik/mikrotik.config';
 export type RuntimeEnvironment = 'development' | 'test' | 'production';
 export type LogLevel = 'error' | 'warn' | 'log' | 'debug';
 
@@ -231,28 +232,14 @@ function validateMikroTikConfiguration(
   InfrastructureEnvironment,
   'MIKROTIK_BASE_URL' | 'MIKROTIK_USERNAME' | 'MIKROTIK_PASSWORD'
 > {
-  const baseUrl = optionalString(input, 'MIKROTIK_BASE_URL');
-  const username = optionalString(input, 'MIKROTIK_USERNAME');
-  const password = optionalString(input, 'MIKROTIK_PASSWORD');
-  const configuredCount = [baseUrl, username, password].filter(Boolean).length;
-  if (configuredCount > 0 && configuredCount < 3) {
-    throw new Error(
-      'MIKROTIK_BASE_URL, MIKROTIK_USERNAME, and MIKROTIK_PASSWORD must be configured together',
-    );
-  }
-  if (baseUrl) {
-    const url = parseUrl(baseUrl, 'MIKROTIK_BASE_URL', ['http:', 'https:']);
-    if (production) {
-      assertProductionRemote(url, 'MIKROTIK_BASE_URL');
-      if (url.protocol !== 'https:') {
-        throw new Error('MIKROTIK_BASE_URL must use https:// in production');
-      }
-    }
-  }
+  validateMikroTikConfig({
+    ...input,
+    NODE_ENV: production ? 'production' : input.NODE_ENV,
+  });
   return {
-    MIKROTIK_BASE_URL: baseUrl,
-    MIKROTIK_USERNAME: username,
-    MIKROTIK_PASSWORD: password,
+    MIKROTIK_BASE_URL: optionalString(input, 'MIKROTIK_BASE_URL'),
+    MIKROTIK_USERNAME: optionalString(input, 'MIKROTIK_USERNAME'),
+    MIKROTIK_PASSWORD: optionalString(input, 'MIKROTIK_PASSWORD'),
   };
 }
 

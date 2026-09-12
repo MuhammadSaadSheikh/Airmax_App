@@ -77,4 +77,13 @@ The provider-neutral backup policy, evidence manifest contract, and isolated
 restore rehearsal process are documented in
 [`../docs/database-backup-policy.md`](../docs/database-backup-policy.md).
 
-Payment callbacks must be verified by the provider before calling the idempotent verification service. MikroTik credentials remain server-side; the adapter returns a queued response until configured.
+Payment callbacks must be verified by the provider before calling the idempotent verification service. MikroTik credentials remain server-side; the isolated network adapter fails closed until configured. No provisioning queue or automatic workflow is active.
+
+
+## Phase 5.1 MikroTik foundation
+
+`MikroTikModule` exports only `NetworkService`, the admin-authorized boundary for future backend callers. Its internal service delegates to a replaceable `MikroTikProvider` and RouterOS HTTPS REST adapter. No controller or customer, subscription, billing, or authentication workflow calls the router in this phase.
+
+Configure `MIKROTIK_HOST`, `MIKROTIK_PORT` (443), `MIKROTIK_USERNAME`, `MIKROTIK_PASSWORD`, and `MIKROTIK_API_MODE=rest-https` through the runtime environment. Optional timeout/read-retry settings and the legacy `MIKROTIK_BASE_URL` alias are documented in `.env.example`. Startup validates configuration without contacting the router. Use trusted TLS and a dedicated restricted RouterOS account; private management networks are supported.
+
+See [Phase 5.1 architecture, environment and review](../docs/phase-5.1-mikrotik-integration.md) for operation semantics, security controls, test evidence, limitations and future provisioning readiness.
