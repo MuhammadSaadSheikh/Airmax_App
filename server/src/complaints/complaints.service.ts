@@ -1,3 +1,6 @@
+import { buildCursorPage } from '../common/pagination/cursor-pagination';
+import type { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
+import { optionalPage } from '../common/pagination/optional-page';
 import {
   BadRequestException,
   ConflictException,
@@ -89,15 +92,21 @@ export class ComplaintsService {
     );
   }
 
-  async getMyComplaints(actor: AuthUser) {
+  async getMyComplaints(actor: AuthUser, query?: CursorPageQueryDto) {
     if (actor.role !== Role.CUSTOMER) {
       throw new ForbiddenException('Customer complaint route required');
     }
     const customer = await this.complaints.findCustomerByUserId(actor.sub);
     if (!customer) throw new NotFoundException('Customer profile not found');
-    return (await this.complaints.findByCustomerId(customer.id)).map(
-      complaint => new ComplaintResponseDto(complaint),
-    );
+    const page = optionalPage(query);
+    const records = await this.complaints.findByCustomerId(customer.id, page);
+    if (!page)
+      return records.map(complaint => new ComplaintResponseDto(complaint));
+    const result = buildCursorPage(records, page.take - 1, row => row.id);
+    return {
+      ...result,
+      items: result.items.map(complaint => new ComplaintResponseDto(complaint)),
+    };
   }
 
   async getComplaintTechnician(id: string, actor: AuthUser) {

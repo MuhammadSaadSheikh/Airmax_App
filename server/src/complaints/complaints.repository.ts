@@ -1,3 +1,7 @@
+import {
+  type OptionalPage,
+  pageArgs,
+} from '../common/pagination/optional-page';
 import { Injectable } from '@nestjs/common';
 import {
   ComplaintHistoryType,
@@ -45,11 +49,11 @@ export class ComplaintsRepository {
     });
   }
 
-  findByCustomerId(customerId: string) {
+  findByCustomerId(customerId: string, page: OptionalPage = null) {
     return this.prisma.complaint.findMany({
       where: { customerId },
       include: complaintInclude,
-      orderBy: { createdAt: 'desc' },
+      ...pageArgs(page),
     });
   }
 

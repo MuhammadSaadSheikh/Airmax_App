@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
@@ -16,6 +17,7 @@ import {
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
 import {
   CancelInvoiceDto,
   CreateInvoiceDto,
@@ -84,7 +86,8 @@ export class CustomerInvoicesController {
   list(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @CurrentUser() actor: AuthUser,
+    @Query() query: CursorPageQueryDto,
   ) {
-    return this.invoices.getCustomerInvoices(id, actor);
+    return this.invoices.getCustomerInvoices(id, actor, query);
   }
 }

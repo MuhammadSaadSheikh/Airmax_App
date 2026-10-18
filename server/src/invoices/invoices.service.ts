@@ -1,3 +1,6 @@
+import { buildCursorPage } from '../common/pagination/cursor-pagination';
+import type { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
+import { optionalPage } from '../common/pagination/optional-page';
 import {
   BadRequestException,
   ConflictException,
@@ -107,12 +110,22 @@ export class InvoicesService {
     return new InvoiceResponseDto(invoice);
   }
 
-  async getCustomerInvoices(customerId: string, actor: AuthUser) {
+  async getCustomerInvoices(
+    customerId: string,
+    actor: AuthUser,
+    query?: CursorPageQueryDto,
+  ) {
     const customer = await this.invoices.findCustomer(customerId);
     if (!customer) throw new NotFoundException('Customer not found');
     this.assertCanView(customer.userId, actor);
-    const records = await this.invoices.findByCustomerId(customerId);
-    return records.map(record => new InvoiceResponseDto(record));
+    const page = optionalPage(query);
+    const records = await this.invoices.findByCustomerId(customerId, page);
+    if (!page) return records.map(record => new InvoiceResponseDto(record));
+    const result = buildCursorPage(records, page.take - 1, row => row.id);
+    return {
+      ...result,
+      items: result.items.map(record => new InvoiceResponseDto(record)),
+    };
   }
 
   async cancelInvoice(id: string, input: CancelInvoiceDto, actor: AuthUser) {

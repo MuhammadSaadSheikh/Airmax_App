@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
@@ -16,6 +17,7 @@ import {
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
 import { ComplaintsService } from './complaints.service';
 import {
   AssignTechnicianDto,
@@ -39,8 +41,8 @@ export class ComplaintsController {
   }
 
   @Get('my')
-  my(@CurrentUser() actor: AuthUser) {
-    return this.complaints.getMyComplaints(actor);
+  my(@CurrentUser() actor: AuthUser, @Query() query: CursorPageQueryDto) {
+    return this.complaints.getMyComplaints(actor, query);
   }
 
   @Get(':id')
