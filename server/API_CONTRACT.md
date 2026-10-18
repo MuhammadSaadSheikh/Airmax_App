@@ -61,16 +61,30 @@ PostgreSQL and rotated on use.
 
 ## Users and customers
 
-| Method | Route                   | Access                        | Request DTO               | Response data            | Specific errors                         |
-| ------ | ----------------------- | ----------------------------- | ------------------------- | ------------------------ | --------------------------------------- |
-| GET    | `/users`                | Admin                         | `search?`                 | Sanitized user summaries | 403 non-admin                           |
-| GET    | `/users/me`             | Authenticated                 | —                         | `UserDetailResponseDto`  | 404 user                                |
-| GET    | `/users/:id`            | Admin                         | ID path                   | `UserDetailResponseDto`  | 404 user                                |
-| POST   | `/customers`            | Admin                         | `CreateCustomerDto`       | `CustomerResponseDto`    | 404 user; 409 identity/profile conflict |
-| GET    | `/customers/me`         | Customer or admin owner rules | —                         | `CustomerResponseDto`    | 404 profile                             |
-| GET    | `/customers/:id`        | Admin or owning customer      | UUID path                 | `CustomerResponseDto`    | 403 ownership; 404 customer             |
-| PATCH  | `/customers/:id`        | Admin or owning customer      | `UpdateCustomerDto`       | `CustomerResponseDto`    | 403 ownership; 404/409                  |
-| PATCH  | `/customers/:id/status` | Admin                         | `ChangeCustomerStatusDto` | `CustomerResponseDto`    | 403 non-admin; 404 customer             |
+| Method | Route                   | Access                        | Request DTO               | Response data            | Specific errors                            |
+| ------ | ----------------------- | ----------------------------- | ------------------------- | ------------------------ | ------------------------------------------ |
+| GET    | `/users`                | Admin                         | `search?`                 | Sanitized user summaries | 403 non-admin                              |
+| GET    | `/users/me`             | Authenticated                 | —                         | `UserDetailResponseDto`  | 404 user                                   |
+| GET    | `/users/:id`            | Admin                         | ID path                   | `UserDetailResponseDto`  | 404 user                                   |
+| PATCH  | `/users/:id/status`     | Admin                         | `ChangeUserStatusDto`     | `UserDetailResponseDto`  | 403 own account; 404 user                  |
+| POST   | `/customers`            | Admin                         | `CreateCustomerDto`       | `CustomerResponseDto`    | 404 user; 409 identity/profile conflict    |
+| GET    | `/customers/me`         | Customer or admin owner rules | —                         | `CustomerResponseDto`    | 404 profile                                |
+| GET    | `/customers/:id`        | Admin or owning customer      | UUID path                 | `CustomerResponseDto`    | 403 ownership; 404 customer                |
+| PATCH  | `/customers/:id`        | Admin or owning customer      | `UpdateCustomerDto`       | `CustomerResponseDto`    | 403 ownership or restricted field; 404/409 |
+| PATCH  | `/customers/:id/status` | Admin                         | `ChangeCustomerStatusDto` | `CustomerResponseDto`    | 403 non-admin; 404 customer                |
+
+Registration creates `PENDING` users, which cannot sign in. An administrator
+activates them with `PATCH /users/:id/status` (`status`, optional `reason`).
+Every change writes an `AuditLog` row with the request ID; moving a user to any
+non-`ACTIVE` status also revokes their refresh tokens. Administrators cannot
+change their own status. The first administrator is created once with
+`npm run admin:bootstrap` (see `.env.example`), which refuses to run when any
+`ADMIN` user exists.
+
+On `PATCH /customers/:id`, customers may change only `name`, `billingAddress`
+and `serviceAddress`. `accountNumber`, `cnic`, `connectionId` and
+`installationDate` are admin-only; a customer request containing any of them is
+rejected with 403 and nothing is written.
 
 ## Packages and subscriptions
 
@@ -91,19 +105,30 @@ PostgreSQL and rotated on use.
 
 ## Billing and payments
 
-| Method | Route                     | Access                   | Request DTO                              | Response data        | Specific errors                                                |
-| ------ | ------------------------- | ------------------------ | ---------------------------------------- | -------------------- | -------------------------------------------------------------- |
-| GET    | `/invoices/:id`           | Admin or owning customer | UUID path                                | `InvoiceResponseDto` | 403/404                                                        |
-| GET    | `/customers/:id/invoices` | Admin or owning customer | UUID path                                | Invoice DTO array    | 403/404                                                        |
-| POST   | `/invoices`               | Admin                    | `CreateInvoiceDto`                       | `InvoiceResponseDto` | 404 dependencies; 409 invalid period/state                     |
-| PATCH  | `/invoices/:id/status`    | Admin                    | `UpdateInvoiceStatusDto`                 | `InvoiceResponseDto` | 404/409                                                        |
-| PATCH  | `/invoices/:id/cancel`    | Admin                    | `CancelInvoiceDto`                       | `InvoiceResponseDto` | 404/409                                                        |
-| POST   | `/payments/initiate`      | Customer                 | `InitiatePaymentDto` + `Idempotency-Key` | `PaymentResponseDto` | 400 missing key; 403 ownership; 404 invoice; 409 invoice state |
-| GET    | `/payments/:id`           | Admin or owning customer | UUID path                                | `PaymentResponseDto` | 403/404                                                        |
-| GET    | `/invoices/:id/payments`  | Admin or owning customer | UUID path                                | Payment DTO array    | 403/404                                                        |
-| POST   | `/payments`               | Admin                    | `CreatePaymentDto` + `Idempotency-Key`   | `PaymentResponseDto` | 400 missing key; 404/409                                       |
-| POST   | `/payments/:id/confirm`   | Admin                    | `ConfirmPaymentDto`                      | `PaymentResponseDto` | 404/409                                                        |
-| PATCH  | `/payments/:id/refund`    | Admin                    | `RefundPaymentDto`                       | `PaymentResponseDto` | 404/409                                                        |
+| Method | Route                     | Access                   | Request DTO                              | Response data                                                                           | Specific errors                                                                                            |
+| ------ | ------------------------- | ------------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/invoices/:id`           | Admin or owning customer | UUID path                                | `InvoiceResponseDto`                                                                    | 403/404                                                                                                    |
+| GET    | `/customers/:id/invoices` | Admin or owning customer | UUID path                                | Invoice DTO array                                                                       | 403/404                                                                                                    |
+| POST   | `/invoices`               | Admin                    | `CreateInvoiceDto`                       | `InvoiceResponseDto`                                                                    | 404 dependencies; 409 invalid period/state                                                                 |
+| PATCH  | `/invoices/:id/status`    | Admin                    | `UpdateInvoiceStatusDto`                 | `InvoiceResponseDto`                                                                    | 404/409                                                                                                    |
+| PATCH  | `/invoices/:id/cancel`    | Admin                    | `CancelInvoiceDto`                       | `InvoiceResponseDto`                                                                    | 404/409                                                                                                    |
+| POST   | `/payments/initiate`      | Customer                 | `InitiatePaymentDto` + `Idempotency-Key` | `PaymentResponseDto`                                                                    | 400 missing key; 403 ownership; 404 invoice; 409 invoice state                                             |
+| GET    | `/payments/:id`           | Admin or owning customer | UUID path                                | `PaymentResponseDto`                                                                    | 403/404                                                                                                    |
+| GET    | `/invoices/:id/payments`  | Admin or owning customer | UUID path                                | Payment DTO array                                                                       | 403/404                                                                                                    |
+| POST   | `/payments`               | Admin                    | `CreatePaymentDto` + `Idempotency-Key`   | `PaymentResponseDto`                                                                    | 400 missing key; 404/409                                                                                   |
+| POST   | `/payments/:id/confirm`   | Admin                    | `ConfirmPaymentDto`                      | `PaymentResponseDto`                                                                    | 404/409                                                                                                    |
+| PATCH  | `/payments/:id/refund`    | Admin                    | `RefundPaymentDto`                       | `PaymentResponseDto`                                                                    | 404/409                                                                                                    |
+| GET    | `/checkout/config`        | Authenticated            | —                                        | `{ enabled, provider?, publishableKey?, currency?, merchantDisplayName? }`              | —                                                                                                          |
+| POST   | `/checkout/invoices/:id`  | Customer                 | UUID path                                | `{ paymentId, invoiceId, clientSecret, publishableKey, currency, merchantDisplayName }` | 403 ownership; 404 invoice; 409 invoice state or non-checkout pending payment; 503 checkout not configured |
+
+Customer checkout is enabled only when `PAYMENT_PROVIDER=stripe` and
+`PAYMENT_PUBLISHABLE_KEY` is set. `POST /checkout/invoices/:id` creates a
+`STRIPE_CARD` pending payment for the invoice (or resumes the existing one, so a
+customer can retry after closing the payment sheet), creates or reuses the
+Stripe PaymentIntent, and returns its client secret for the mobile payment
+sheet. The payment becomes `SUCCESS` and the invoice `PAID` only through the
+verified `payment_intent.succeeded` webhook; the client is never trusted to
+report success.
 
 ## Complaints and field service
 

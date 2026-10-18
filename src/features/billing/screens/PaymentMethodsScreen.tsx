@@ -15,6 +15,8 @@ import {
 import { PaymentMethodCard } from '@/features/billing/components';
 import { useCustomerNavigation } from '@/navigation';
 import {
+  PaymentCancelledError,
+  PaymentSheetFailedError,
   useCurrentBill,
   useInitiatePayment,
   usePaymentMethods,
@@ -135,13 +137,17 @@ export default function PaymentMethodsScreen() {
           size={20}
         />
         <AppText style={styles.securityText}>
-          Payment details are masked and never stored by AIRMAX. Biometric
-          approval can be added when gateway integration is enabled.
+          Card details are entered in the payment provider&apos;s secure sheet
+          and are never stored by AIRMAX.
         </AppText>
       </View>
       {mutation.isError ? (
         <AppText accessibilityLiveRegion="assertive" style={styles.error}>
-          Payment could not be initiated. Please try again.
+          {mutation.error instanceof PaymentCancelledError
+            ? 'Payment cancelled. You have not been charged.'
+            : mutation.error instanceof PaymentSheetFailedError
+              ? mutation.error.message
+              : 'Payment could not be initiated. Please try again.'}
         </AppText>
       ) : null}
       <PrimaryButton

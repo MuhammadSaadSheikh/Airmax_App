@@ -15,6 +15,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:status": "prisma migrate status",
     "prisma:seed": "prisma db seed",
+    "admin:bootstrap": "node scripts/bootstrap-admin.js",
     "runtime:smoke": "node scripts/runtime-smoke.js",
     "db:deploy:preflight": "node scripts/database/preflight.js",
     "db:deploy:safe": "node scripts/database/safe-deploy.js",

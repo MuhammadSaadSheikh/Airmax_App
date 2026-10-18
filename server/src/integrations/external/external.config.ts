@@ -37,6 +37,12 @@ export class ExternalConfig {
           throw new Error(`${required} must be configured`);
       }
     }
+    // The publishable key ships to customer devices; a secret key here would leak.
+    const publishableKey = this.get('PAYMENT_PUBLISHABLE_KEY');
+    if (publishableKey && !/^pk_(test|live)_[A-Za-z0-9]+$/.test(publishableKey))
+      throw new Error(
+        'PAYMENT_PUBLISHABLE_KEY must be a Stripe publishable key',
+      );
     if (!!this.get('AWS_ACCESS_KEY') !== !!this.get('AWS_SECRET_KEY'))
       throw new Error('AWS credentials must be configured together');
     if (

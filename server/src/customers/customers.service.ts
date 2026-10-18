@@ -13,6 +13,13 @@ import {
   UpdateCustomerDto,
 } from './dto/customer.dto';
 
+const ADMIN_ONLY_CUSTOMER_FIELDS = [
+  'accountNumber',
+  'cnic',
+  'connectionId',
+  'installationDate',
+] as const satisfies readonly (keyof UpdateCustomerDto)[];
+
 @Injectable()
 export class CustomersService {
   constructor(private readonly customers: CustomersRepository) {}
@@ -71,6 +78,7 @@ export class CustomersService {
   ): Promise<CustomerResponseDto> {
     const current = await this.findCustomerById(id);
     this.assertCanAccess(current.userId, actor);
+    this.assertSelfServiceFields(input, actor);
     const { installationDate, ...profile } = input;
     try {
       const customer = await this.customers.update(id, {
@@ -106,6 +114,22 @@ export class CustomersService {
     const customer = await this.customers.findById(id);
     if (!customer) throw new NotFoundException('Customer not found');
     return customer;
+  }
+
+  // Account, connection, identity and installation records belong to operations.
+  private assertSelfServiceFields(
+    input: UpdateCustomerDto,
+    actor: AuthUser,
+  ): void {
+    if (actor.role === Role.ADMIN) return;
+    const restricted = ADMIN_ONLY_CUSTOMER_FIELDS.filter(
+      field => input[field] !== undefined,
+    );
+    if (restricted.length) {
+      throw new ForbiddenException(
+        `Only administrators can change: ${restricted.join(', ')}`,
+      );
+    }
   }
 
   private assertCanAccess(customerUserId: string, actor: AuthUser): void {

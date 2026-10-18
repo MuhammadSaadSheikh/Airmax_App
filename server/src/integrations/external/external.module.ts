@@ -27,11 +27,16 @@ import { S3StorageProvider, StorageService } from './storage.service';
 import { ExternalPaymentService } from './external-payment.service';
 import { WebhookService } from './webhook.service';
 import {
+  CustomerCheckoutController,
   ExternalPaymentController,
   ExternalWebhookController,
 } from './external.controller';
 @Module({
-  controllers: [ExternalPaymentController, ExternalWebhookController],
+  controllers: [
+    ExternalPaymentController,
+    CustomerCheckoutController,
+    ExternalWebhookController,
+  ],
   providers: [
     EmailOtpService,
     ExternalConfig,
