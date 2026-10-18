@@ -30,6 +30,10 @@ const REFRESH_TOKEN_LIFETIME_MS = 30 * 24 * 60 * 60 * 1_000;
 const OTP_LIFETIME_SECONDS = 5 * 60;
 const OTP_COOLDOWN_SECONDS = 60;
 const OTP_MAX_ATTEMPTS = 5;
+// Compared against when no account matches, so response time does not reveal
+// whether an identifier is registered. Hash of a random, discarded value.
+const TIMING_EQUALIZER_HASH =
+  '$2b$12$JpTcViNDc4utNhDD3H3kb.m3.FwWjkMveeGAlNeiQBgMPepBywKHG';
 
 const VERIFY_OTP_SCRIPT = `
 local value = redis.call('GET', KEYS[1])
@@ -100,7 +104,11 @@ export class AuthService {
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ phone: identifier }, { email: identifier }] },
     });
-    if (!user || !(await compare(password, user.passwordHash))) {
+    const matches = await compare(
+      password,
+      user?.passwordHash ?? TIMING_EQUALIZER_HASH,
+    );
+    if (!user || !matches) {
       throw new UnauthorizedException('Invalid credentials');
     }
     this.assertAccountActive(user);

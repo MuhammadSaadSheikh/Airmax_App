@@ -543,7 +543,12 @@ test('JWT guard validates issuer, audience, and access token type', async () => 
   const wrongIssuer = await sign(claims, 'attacker');
   const wrongAudience = await sign(claims, securityValues.JWT_ISSUER, 'other');
   const wrongType = await sign({ ...claims, tokenType: 'refresh' });
-  const guard = new JwtAuthGuard(jwt, config);
+  const states = new Map([
+    ['user-1', { role: Role.CUSTOMER, status: 'ACTIVE' }],
+  ]);
+  const guard = new JwtAuthGuard(jwt, config, {
+    get: async id => states.get(id) ?? null,
+  });
   const contextFor = token => {
     const request = { headers: { authorization: `Bearer ${token}` } };
     return {
@@ -555,6 +560,22 @@ test('JWT guard validates issuer, audience, and access token type', async () => 
   await assert.rejects(() => guard.canActivate(contextFor(wrongIssuer)));
   await assert.rejects(() => guard.canActivate(contextFor(wrongAudience)));
   await assert.rejects(() => guard.canActivate(contextFor(wrongType)));
+
+  // The live account state wins over the claims in a still-valid token.
+  states.set('user-1', { role: Role.ADMIN, status: 'ACTIVE' });
+  const promoted = contextFor(valid);
+  await guard.canActivate(promoted);
+  assert.equal(promoted.request.user.role, Role.ADMIN);
+  states.set('user-1', { role: Role.CUSTOMER, status: 'SUSPENDED' });
+  await assert.rejects(
+    () => guard.canActivate(contextFor(valid)),
+    /Account is not active/,
+  );
+  states.delete('user-1');
+  await assert.rejects(
+    () => guard.canActivate(contextFor(valid)),
+    /Account is not active/,
+  );
 });
 
 test('security configuration rejects missing, weak, and reused secrets', () => {

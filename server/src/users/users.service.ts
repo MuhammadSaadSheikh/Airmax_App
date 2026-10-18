@@ -6,6 +6,7 @@ import {
 import { UserStatus } from '@prisma/client';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import { RequestContextService } from '../common/http/request-context.service';
+import { UserStatusService } from '../common/security/user-status.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   UserDetailResponseDto,
@@ -17,6 +18,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly requestContext: RequestContextService,
+    private readonly userStatus: UserStatusService,
   ) {}
 
   list(search?: string) {
@@ -105,6 +107,7 @@ export class UsersService {
       });
       return updated;
     });
+    await this.userStatus.invalidate(id);
     return new UserDetailResponseDto(user);
   }
 }

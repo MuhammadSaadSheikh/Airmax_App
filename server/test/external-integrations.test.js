@@ -520,6 +520,9 @@ test('external module resolves providers and controllers with disabled configura
   const { PrismaService } = require('../dist/prisma/prisma.service');
   const { RedisService } = require('../dist/redis/redis.service');
   const {
+    UserStatusService,
+  } = require('../dist/common/security/user-status.service');
+  const {
     ExternalModule,
   } = require('../dist/integrations/external/external.module');
   class Infrastructure {}
@@ -528,8 +531,9 @@ test('external module resolves providers and controllers with disabled configura
     providers: [
       { provide: PrismaService, useValue: {} },
       { provide: RedisService, useValue: {} },
+      { provide: UserStatusService, useValue: {} },
     ],
-    exports: [PrismaService, RedisService],
+    exports: [PrismaService, RedisService, UserStatusService],
   })(Infrastructure);
   class Root {}
   Module({

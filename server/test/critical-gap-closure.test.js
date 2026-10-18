@@ -66,7 +66,7 @@ async function validate(Dto, value) {
 // ---------------------------------------------------------------- users
 
 function usersHarness(status = UserStatus.PENDING) {
-  const calls = { updates: [], revokes: [], audits: [] };
+  const calls = { updates: [], revokes: [], audits: [], invalidated: [] };
   let current = status === null ? null : { status };
   const detail = () => ({
     id: userId,
@@ -103,7 +103,12 @@ function usersHarness(status = UserStatus.PENDING) {
   };
   const prisma = { $transaction: async callback => callback(transaction) };
   const context = { getRequestId: () => 'req-123' };
-  return { service: new UsersService(prisma, context), calls };
+  const userStatus = {
+    invalidate: async id => {
+      calls.invalidated.push(id);
+    },
+  };
+  return { service: new UsersService(prisma, context, userStatus), calls };
 }
 
 test('user status route is admin-only, JWT-protected and validates the status', async () => {
@@ -135,6 +140,7 @@ test('admin activates a pending user and the change is audited', async () => {
   assert.equal(user.status, UserStatus.ACTIVE);
   assert.deepEqual(calls.updates, [{ status: UserStatus.ACTIVE }]);
   assert.equal(calls.revokes.length, 0);
+  assert.deepEqual(calls.invalidated, [userId]);
   assert.deepEqual(calls.audits, [
     {
       actorId: adminId,
