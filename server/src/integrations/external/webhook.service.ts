@@ -6,6 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { reopenInvoiceAfterRefund } from '../../invoices/invoice-refund';
+import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ExternalConfig } from './external.config';
 import {
@@ -20,6 +21,7 @@ export class WebhookService {
     private readonly prisma: PrismaService,
     private readonly config: ExternalConfig,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
+    private readonly notifications: NotificationsService,
   ) {}
   async process(body: Buffer, signature: string) {
     if (
@@ -56,7 +58,10 @@ export class WebhookService {
       ...event,
       payment: { ...verified, state },
     };
-    const result = await this.apply(normalized);
+    const applied = await this.apply(normalized);
+    const result = applied.outcome;
+    if (result === 'applied' && applied.customerId)
+      await this.notifyCustomer(applied.customerId, state);
     this.logger.log(
       JSON.stringify({
         event: 'webhook.processed',
@@ -72,7 +77,7 @@ export class WebhookService {
       // Transaction-scoped lock serializes duplicate events across all API replicas.
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${event.id}))`;
       if (await tx.externalWebhookEvent.findUnique({ where: { id: event.id } }))
-        return 'duplicate';
+        return { outcome: 'duplicate', customerId: null };
       const ref = await tx.payment.findUnique({
         where: { id: event.payment.paymentId },
       });
@@ -211,7 +216,30 @@ export class WebhookService {
           outcome,
         },
       });
-      return outcome;
+      return { outcome, customerId: payment.customerId };
+    });
+  }
+
+  // Runs after the payment transaction commits; never fails the webhook.
+  private async notifyCustomer(customerId: string, state: string) {
+    const notice =
+      state === 'SUCCESS'
+        ? {
+            title: 'Payment received',
+            message: 'Your payment was confirmed and your invoice is paid.',
+          }
+        : state === 'REFUNDED'
+          ? {
+              title: 'Refund completed',
+              message: 'Your payment was refunded to the original method.',
+            }
+          : {
+              title: 'Payment not completed',
+              message: 'Your payment was cancelled. You can try again.',
+            };
+    await this.notifications.notifyCustomerSafely(customerId, {
+      kind: 'billing',
+      ...notice,
     });
   }
 }

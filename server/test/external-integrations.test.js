@@ -256,6 +256,7 @@ function webhookFixture() {
       attempts: [{ provider: 'stripe', providerReference: 'pi_test' }],
     },
     updates: [],
+    notices: [],
   };
   const tx = {
     $queryRaw: async () => [],
@@ -316,6 +317,11 @@ function webhookFixture() {
       { $transaction: async callback => callback(tx) },
       stripeConfig(),
       provider,
+      {
+        notifyCustomerSafely: async (customerId, notice) => {
+          state.notices.push({ customerId, title: notice.title });
+        },
+      },
     ),
   };
 }
@@ -325,6 +331,9 @@ test('webhook success updates invoice and subscription exactly once on replay', 
     (await service.process(Buffer.from('{}'), 'signed')).outcome,
     'applied',
   );
+  assert.deepEqual(state.notices, [
+    { customerId: state.payment.customerId, title: 'Payment received' },
+  ]);
   assert.deepEqual(state.updates, [
     'payment',
     'attempt',
@@ -525,6 +534,12 @@ test('external module resolves providers and controllers with disabled configura
   const {
     ExternalModule,
   } = require('../dist/integrations/external/external.module');
+  const {
+    NotificationsModule,
+  } = require('../dist/notifications/notifications.module');
+  const {
+    NotificationsService,
+  } = require('../dist/notifications/notifications.service');
   class Infrastructure {}
   Global()(Infrastructure);
   Module({
@@ -561,6 +576,9 @@ test('external module resolves providers and controllers with disabled configura
       ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
       Infrastructure,
       ExternalModule,
+      // WebhookService notifies customers; this also proves the global
+      // NotificationsModule <-> ExternalModule wiring resolves.
+      NotificationsModule,
     ],
   })(Root);
   const app = await NestFactory.create(Root, {
@@ -574,6 +592,8 @@ test('external module resolves providers and controllers with disabled configura
     await app.init();
     assert.ok(app.get(ExternalPaymentService));
     assert.ok(app.get(EmailOtpService));
+    assert.ok(app.get(NotificationsService));
+    assert.ok(app.get(WebhookService));
   } finally {
     await app.close();
   }

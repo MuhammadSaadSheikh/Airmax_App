@@ -70,6 +70,8 @@ import {
     ExternalNotificationService,
     StorageService,
     ExternalPaymentService,
+    ExternalConfig,
+    PUSH_PROVIDER,
   ],
 })
 export class ExternalModule {}

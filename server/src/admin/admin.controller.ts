@@ -27,6 +27,10 @@ import {
 import { AdminService } from './admin.service';
 import { AdminAuditQueryDto } from './dto/admin-audit-query.dto';
 import { Audited } from '../common/audit/audit';
+import {
+  complaintUpdated,
+  NotifyCustomer,
+} from '../notifications/notify-customer';
 
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -89,6 +93,7 @@ export class AdminController {
 
   @Patch('complaints/:id/status')
   @Audited('COMPLAINT_STATUS_CHANGED', 'COMPLAINT')
+  @NotifyCustomer(complaintUpdated)
   updateComplaintStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: UpdateComplaintStatusDto,
