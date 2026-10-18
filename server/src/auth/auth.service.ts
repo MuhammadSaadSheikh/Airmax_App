@@ -9,12 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Role, UserStatus, type User } from '@prisma/client';
 import { compare, hash } from 'bcryptjs';
-import {
-  createHash,
-  createHmac,
-  randomInt,
-  randomUUID,
-} from 'node:crypto';
+import { createHash, createHmac, randomInt, randomUUID } from 'node:crypto';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import {
   OTP_DELIVERY_PROVIDER,
@@ -139,12 +134,7 @@ export class AuthService {
     });
 
     try {
-      await this.redis.set(
-        challengeKey,
-        challenge,
-        'EX',
-        OTP_LIFETIME_SECONDS,
-      );
+      await this.redis.set(challengeKey, challenge, 'EX', OTP_LIFETIME_SECONDS);
       await this.otpDelivery.send(phone, code);
     } catch (error) {
       await Promise.all([

@@ -9,7 +9,6 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import { Role } from '@prisma/client';
 import {
   CurrentUser,
@@ -21,7 +20,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { ExternalPaymentService } from './external-payment.service';
 import { WebhookService } from './webhook.service';
 @Controller('integrations/payments')
-@UseGuards(JwtAuthGuard, RolesGuard, ThrottlerGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
 export class ExternalPaymentController {
   constructor(private readonly payments: ExternalPaymentService) {}
@@ -35,7 +34,7 @@ export class ExternalPaymentController {
   }
 }
 @Controller('checkout')
-@UseGuards(JwtAuthGuard, RolesGuard, ThrottlerGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class CustomerCheckoutController {
   constructor(private readonly payments: ExternalPaymentService) {}
   @Get('config')
@@ -53,7 +52,6 @@ export class CustomerCheckoutController {
   }
 }
 @Controller('integrations/webhooks')
-@UseGuards(ThrottlerGuard)
 export class ExternalWebhookController {
   constructor(private readonly webhooks: WebhookService) {}
   @Post('stripe')

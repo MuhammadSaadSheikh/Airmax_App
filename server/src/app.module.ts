@@ -1,7 +1,12 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
+import {
+  createThrottlerOptions,
+  GLOBAL_THROTTLER_GUARD,
+} from './common/security/throttling';
+import { RedisService } from './redis/redis.service';
 import { HttpFoundationModule } from './common/http/http-foundation.module';
 import { RequestIdMiddleware } from './common/http/request-id.middleware';
 import { validateInfrastructureConfig } from './config/infrastructure.config';
@@ -33,7 +38,10 @@ import { AdminModule } from './admin/admin.module';
       ignoreEnvFile: process.env.NODE_ENV === 'production',
       validate: validateInfrastructureConfig,
     }),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+    ThrottlerModule.forRootAsync({
+      inject: [RedisService, JwtService, ConfigService],
+      useFactory: createThrottlerOptions,
+    }),
     JwtModule.register({ global: true }),
     HttpFoundationModule,
     PrismaModule,
@@ -54,6 +62,8 @@ import { AdminModule } from './admin/admin.module';
     MikroTikModule,
     AdminModule,
   ],
+  // Every route is rate limited; see common/security/throttling.ts.
+  providers: [GLOBAL_THROTTLER_GUARD],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

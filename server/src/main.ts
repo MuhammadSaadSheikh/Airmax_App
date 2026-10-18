@@ -34,6 +34,8 @@ async function bootstrap() {
   } as const;
   app.useLogger([...logLevels[logLevel]]);
 
+  // Without this every client behind a load balancer shares one rate limit.
+  app.set('trust proxy', config.getOrThrow<number>('TRUST_PROXY_HOPS'));
   app.use(helmet());
   app.useBodyParser('json', { limit: bodyLimit });
   app.useBodyParser('urlencoded', { limit: bodyLimit, extended: false });

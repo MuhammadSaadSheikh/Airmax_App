@@ -1,6 +1,5 @@
 import { EmailOtpService } from './email-otp.service';
 import { Module } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { OTP_DELIVERY_PROVIDER } from '../../common/security/otp-delivery.provider';
@@ -62,7 +61,6 @@ import {
     WebhookService,
     JwtAuthGuard,
     RolesGuard,
-    ThrottlerGuard,
   ],
   exports: [
     EmailOtpService,

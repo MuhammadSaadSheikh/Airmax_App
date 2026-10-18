@@ -7,6 +7,7 @@ export interface InfrastructureEnvironment extends Record<string, unknown> {
   PORT: number;
   API_PREFIX: string;
   REQUEST_BODY_LIMIT_BYTES: number;
+  TRUST_PROXY_HOPS: number;
   PAGINATION_DEFAULT_LIMIT: number;
   PAGINATION_MAX_LIMIT: number;
   LOG_LEVEL: LogLevel;
@@ -295,6 +296,8 @@ export function validateInfrastructureConfig(
       1_024,
       10_485_760,
     ),
+    // Reverse proxies in front of the API; rate limits key on the client IP.
+    TRUST_PROXY_HOPS: integer(input, 'TRUST_PROXY_HOPS', 0, 0, 5),
     PAGINATION_DEFAULT_LIMIT: paginationDefault,
     PAGINATION_MAX_LIMIT: paginationMaximum,
     LOG_LEVEL: logLevel,
