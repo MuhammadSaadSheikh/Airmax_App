@@ -29,6 +29,7 @@ import { ReportsModule } from './reports/reports.module';
 import { MikroTikModule } from './integrations/mikrotik/mikrotik.module';
 import { RedisModule } from './redis/redis.module';
 import { AdminModule } from './admin/admin.module';
+import { BillingAutomationModule } from './billing/billing-automation.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { AdminModule } from './admin/admin.module';
     ReportsModule,
     MikroTikModule,
     AdminModule,
+    BillingAutomationModule,
   ],
   // Every route is rate limited; see common/security/throttling.ts.
   providers: [GLOBAL_THROTTLER_GUARD],

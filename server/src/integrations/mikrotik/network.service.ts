@@ -83,4 +83,49 @@ export class NetworkService {
       this.router.getBandwidthUsage(username),
     );
   }
+
+  /**
+   * Billing automation has no user session; it may only toggle a PPPoE
+   * account, and each call is logged with the automation as the actor.
+   */
+  setUserEnabledForBilling(username: string, enabled: boolean) {
+    const operation = enabled ? 'user.enable' : 'user.disable';
+    return this.runAsAutomation(operation, () =>
+      enabled
+        ? this.router.enableUser(username)
+        : this.router.disableUser(username),
+    );
+  }
+  private async runAsAutomation<T>(
+    operation: string,
+    action: () => Promise<T>,
+  ): Promise<T> {
+    try {
+      const result = await action();
+      this.logger.log(
+        JSON.stringify({
+          event: 'network.operation',
+          actorId: 'billing-automation',
+          operation,
+          outcome: 'success',
+        }),
+      );
+      return result;
+    } catch (error) {
+      const mapped =
+        error instanceof MikroTikError
+          ? error
+          : new MikroTikError('NETWORK_FAILURE');
+      this.logger.warn(
+        JSON.stringify({
+          event: 'network.operation',
+          actorId: 'billing-automation',
+          operation,
+          outcome: 'failure',
+          code: mapped.code,
+        }),
+      );
+      throw mapped;
+    }
+  }
 }
