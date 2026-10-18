@@ -485,7 +485,8 @@ test('refund preserves paid invoice and appends attempt history', async () => {
   );
   assert.equal(refunded.status, PaymentStatus.REFUNDED);
   assert.equal(refunded.attempts.at(-1).metadata.event, 'REFUNDED');
-  assert.equal(repository.invoices[0].status, InvoiceStatus.PAID);
+  // Invoice reopening runs in the real repository transaction; see
+  // refund-reconciliation.test.js.
 });
 
 test('billing access is owner/admin scoped and mutations are admin-only', async () => {

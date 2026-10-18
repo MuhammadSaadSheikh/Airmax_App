@@ -200,8 +200,19 @@ export class PaymentsService {
     if (payment.status !== PaymentStatus.SUCCESS) {
       throw new ConflictException('Only successful payments can be refunded');
     }
+    // Recording a provider payment as refunded here would not return the money.
+    if (
+      payment.externalReference ||
+      payment.attempts.some(attempt => attempt.provider === 'stripe')
+    ) {
+      throw new ConflictException(
+        'Provider payments must be refunded through the provider refund endpoint',
+      );
+    }
     const refunded = await this.payments.refund({
       id,
+      invoiceId: payment.invoiceId,
+      actorId: actor.sub,
       expectedStatus: payment.status,
       reason: input.reason,
       providerReference: input.providerReference,

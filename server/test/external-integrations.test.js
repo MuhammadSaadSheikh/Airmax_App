@@ -270,9 +270,19 @@ function webhookFixture() {
         Object.assign(state.payment, data);
         state.updates.push('payment');
       },
+      count: async () => 0,
     },
     paymentAttempt: { create: async () => state.updates.push('attempt') },
-    invoice: { update: async () => state.updates.push('invoice') },
+    invoice: {
+      findUniqueOrThrow: async () => ({
+        status: state.payment.invoice.status,
+        dueAt: new Date(Date.now() + 86_400_000),
+      }),
+      update: async ({ data }) => {
+        state.payment.invoice.status = data.status;
+        state.updates.push('invoice');
+      },
+    },
     subscription: {
       findUniqueOrThrow: async () => ({
         id: state.payment.invoice.subscriptionId,
@@ -465,6 +475,8 @@ test('webhook records refund history and does not regress refunded state', async
   );
   assert.equal(state.payment.status, 'REFUNDED');
   assert.equal(state.updates.filter(value => value === 'attempt').length, 2);
+  // A fully refunded invoice is owed again.
+  assert.equal(state.payment.invoice.status, 'PENDING');
   provider.handleWebhook = () => ({ ...event, id: 'evt_late' });
   assert.equal(
     (await service.process(Buffer.from('{}'), 'signed')).outcome,

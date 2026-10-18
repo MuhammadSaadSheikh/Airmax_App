@@ -8,6 +8,7 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { invoiceInclude } from '../invoices/dto/invoice.dto';
+import { reopenInvoiceAfterRefund } from '../invoices/invoice-refund';
 import { paymentInclude } from './dto/payment.dto';
 
 @Injectable()
@@ -328,6 +329,8 @@ export class PaymentsRepository {
 
   async refund(input: {
     id: string;
+    invoiceId: string;
+    actorId: string;
     expectedStatus: PaymentStatus;
     reason?: string;
     providerReference?: string;
@@ -345,6 +348,11 @@ export class PaymentsRepository {
           providerReference: input.providerReference,
           metadata: { event: 'REFUNDED', reason: input.reason },
         },
+      });
+      await reopenInvoiceAfterRefund(transaction, {
+        invoiceId: input.invoiceId,
+        paymentId: input.id,
+        actorId: input.actorId,
       });
       return transaction.payment.findUniqueOrThrow({
         where: { id: input.id },

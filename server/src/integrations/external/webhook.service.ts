@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import { reopenInvoiceAfterRefund } from '../../invoices/invoice-refund';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ExternalConfig } from './external.config';
 import {
@@ -191,6 +192,10 @@ export class WebhookService {
             status: 'SUCCESS',
             metadata: { event: 'PROVIDER_REFUND_COMPLETED', eventId: event.id },
           },
+        });
+        await reopenInvoiceAfterRefund(tx, {
+          invoiceId: payment.invoiceId,
+          paymentId: payment.id,
         });
         outcome = 'applied';
       } else if (payment.status === 'PENDING' && next === 'REFUNDED') {
