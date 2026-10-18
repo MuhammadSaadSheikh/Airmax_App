@@ -38,26 +38,41 @@ retry and reload states without adding a state library. Mutations reload their
 resource; navigation remounts fetch fresh data. Late responses from an old
 request are ignored.
 
-Login accepts only active administrators. Access and refresh tokens remain in
-server memory. The browser receives a random opaque session identifier in an
+Login accepts only active administrators. Access and refresh tokens stay on
+the server. The browser receives a random opaque session identifier in an
 HttpOnly, SameSite=Lax cookie, also Secure in production. Sessions expire after
-eight hours. Protected layouts reject unknown sessions; each backend request
-checks the current `/users/me` role/status. A 401 triggers one coordinated
-refresh and retry. Failed refresh authentication invalidates the session.
-Concurrent requests share refresh rotation so they do not replay the old token.
-Logout clears the local session and asks NestJS to revoke its refresh token.
-If revocation fails, the UI reports that remote revocation is unconfirmed.
+eight hours. Protected layouts reject unknown sessions. The API enforces the
+live role and status on every request, and the dashboard re-confirms the
+administrator role through `/users/me` at most once a minute, ending the session
+if it changed. A 401 triggers one coordinated refresh and retry. Failed refresh
+authentication invalidates the session. A per-session lock (in Redis when
+configured) ensures only one rotation runs, so replicas never replay the old
+refresh token. Logout clears the session and asks NestJS to revoke its refresh
+token. If revocation fails, the UI reports that remote revocation is
+unconfirmed.
 
 Mutation handlers require same-origin requests, and the API proxy uses an
-explicit path/method allowlist. Tokens are never returned in browser JSON or
+explicit path/method allowlist. Only a well-formed `Idempotency-Key` header is
+forwarded, for recording payments. Tokens are never returned in browser JSON or
 stored in localStorage. Authenticated responses are not cached.
 
-**Deployment limit:** session storage is process-local, bounded to 10,000
-sessions, with expired entries removed on access/login. Run one persistent
-Next.js Node process for this phase. A restart logs users out. Serverless,
-clustered workers, or multiple replicas require shared session storage and a
-cross-process refresh lock before deployment. This phase does not provision
-that infrastructure.
+**Session storage:** set `ADMIN_SESSION_REDIS_URL` (`rediss://` in production)
+and `ADMIN_SESSION_SECRET` (at least 32 characters). Sessions are then stored in
+Redis, encrypted with AES-256-GCM under keys derived from a hash of the session
+id. They survive restarts and are shared by every replica. Production refuses
+to start without them. Without Redis (development and tests), sessions are
+process-local, bounded to 10,000, and a restart logs users out.
+
+## Admin workflows
+
+- **Accounts** (`/users`): activate pending registrations, suspend or reactivate
+  accounts, and create a customer profile for a customer account.
+- **Customer detail**: change customer status, generate an invoice, issue a
+  generated invoice, cancel it, and record an offline payment.
+- **Complaint detail**: update status and assign a technician.
+- **Payments**: confirm or fail pending offline payments. Stripe payments
+  settle through the webhook.
+- **Settings**: run billing automation once.
 
 ## Connected screens
 

@@ -27,7 +27,9 @@ export async function backend<T>(
       ...init,
       cache: 'no-store',
       signal: AbortSignal.timeout(15000),
+      // Caller headers first, so they can never replace auth or request id.
       headers: {
+        ...(init.headers as Record<string, string> | undefined),
         'Content-Type': 'application/json',
         'X-Request-Id': crypto.randomUUID(),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

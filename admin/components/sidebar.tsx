@@ -7,11 +7,13 @@ import {
   LayoutDashboard,
   Package,
   Settings,
+  UserCheck,
   Users,
 } from 'lucide-react';
 const links = [
   ['/', 'Overview', LayoutDashboard],
   ['/customers', 'Customers', Users],
+  ['/users', 'Accounts', UserCheck],
   ['/packages', 'Packages', Package],
   ['/payments', 'Payments', CreditCard],
   ['/complaints', 'Complaints', Headphones],

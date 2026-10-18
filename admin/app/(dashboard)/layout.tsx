@@ -8,7 +8,7 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   try {
-    getSession((await cookies()).get(SESSION_COOKIE)?.value);
+    await getSession((await cookies()).get(SESSION_COOKIE)?.value);
   } catch {
     redirect('/login');
   }

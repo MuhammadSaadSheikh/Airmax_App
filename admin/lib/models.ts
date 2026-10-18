@@ -34,6 +34,7 @@ export type Subscription = {
 };
 export type Payment = {
   id: string;
+  invoiceId?: string;
   invoiceNumber: string;
   customer: { name: string };
   amount: string;
@@ -64,6 +65,7 @@ export type Audit = {
 };
 export type CustomerSubscription = {
   id: string;
+  packageId?: string;
   status: string;
   package: { name: string };
   startsAt: string;
@@ -71,8 +73,32 @@ export type CustomerSubscription = {
 };
 export type Invoice = {
   id: string;
-  number: string;
+  invoiceNumber: string;
+  subscriptionId: string;
   amount: string;
   status: string;
   dueDate: string;
+};
+export type User = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  role: string;
+  status: string;
+  createdAt: string;
+};
+export type Technician = {
+  id: string;
+  name: string;
+  employeeNumber: string;
+  status: string;
+};
+export type BillingRun = {
+  skipped: boolean;
+  overdue: number;
+  generated: number;
+  suspended: number;
+  restored: number;
+  provisioningFailures: number;
 };
