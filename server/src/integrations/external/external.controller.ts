@@ -19,16 +19,19 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { ExternalPaymentService } from './external-payment.service';
 import { WebhookService } from './webhook.service';
+import { Audited } from '../../common/audit/audit';
 @Controller('integrations/payments')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
 export class ExternalPaymentController {
   constructor(private readonly payments: ExternalPaymentService) {}
   @Post(':id/create')
+  @Audited('PAYMENT_PROVIDER_INTENT_CREATED', 'PAYMENT')
   create(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
     return this.payments.createPayment(id);
   }
   @Post(':id/refund')
+  @Audited('PAYMENT_REFUND_REQUESTED', 'PAYMENT')
   refund(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
     return this.payments.refundPayment(id);
   }

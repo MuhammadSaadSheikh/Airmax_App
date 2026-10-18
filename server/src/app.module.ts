@@ -8,6 +8,7 @@ import {
 } from './common/security/throttling';
 import { RedisService } from './redis/redis.service';
 import { UserStatusModule } from './common/security/user-status.service';
+import { AuditModule } from './common/audit/audit';
 import { HttpFoundationModule } from './common/http/http-foundation.module';
 import { RequestIdMiddleware } from './common/http/request-id.middleware';
 import { validateInfrastructureConfig } from './config/infrastructure.config';
@@ -48,6 +49,7 @@ import { AdminModule } from './admin/admin.module';
     PrismaModule,
     RedisModule,
     UserStatusModule,
+    AuditModule,
     HealthModule,
     AuthModule,
     UsersModule,

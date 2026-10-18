@@ -94,8 +94,8 @@ export class UsersService {
       await transaction.auditLog.create({
         data: {
           actorId: actor.sub,
-          action: 'user.status_changed',
-          entityType: 'User',
+          action: 'USER_STATUS_CHANGED',
+          entityType: 'USER',
           entityId: id,
           requestId,
           metadata: {

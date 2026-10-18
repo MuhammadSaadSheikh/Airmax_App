@@ -263,6 +263,7 @@ export const adminAuditSelect = {
   entityType: true,
   entityId: true,
   requestId: true,
+  metadata: true,
   createdAt: true,
   actor: { select: { name: true, role: true } },
 } satisfies Prisma.AuditLogSelect;
@@ -279,6 +280,7 @@ export class AdminAuditResponseDto {
   readonly entityType: string;
   readonly entityId: string;
   readonly requestId: string | null;
+  readonly metadata: Prisma.JsonValue;
   readonly createdAt: Date;
 
   constructor(record: AdminAuditRecord) {
@@ -289,6 +291,7 @@ export class AdminAuditResponseDto {
     this.entityType = record.entityType;
     this.entityId = record.entityId;
     this.requestId = record.requestId;
+    this.metadata = record.metadata;
     this.createdAt = record.createdAt;
   }
 }

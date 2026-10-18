@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -24,6 +25,8 @@ import {
   UpdatePackageDto,
 } from '../packages/dto/package.dto';
 import { AdminService } from './admin.service';
+import { AdminAuditQueryDto } from './dto/admin-audit-query.dto';
+import { Audited } from '../common/audit/audit';
 
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -47,11 +50,13 @@ export class AdminController {
   }
 
   @Post('packages')
+  @Audited('PACKAGE_CREATED', 'PACKAGE')
   createPackage(@Body() input: CreatePackageDto) {
     return this.admin.createPackage(input);
   }
 
   @Patch('packages/:id')
+  @Audited('PACKAGE_UPDATED', 'PACKAGE')
   updatePackage(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: UpdatePackageDto,
@@ -83,6 +88,7 @@ export class AdminController {
   }
 
   @Patch('complaints/:id/status')
+  @Audited('COMPLAINT_STATUS_CHANGED', 'COMPLAINT')
   updateComplaintStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: UpdateComplaintStatusDto,
@@ -92,7 +98,23 @@ export class AdminController {
   }
 
   @Get('audit')
-  listAudit(@Query() query: CursorPageQueryDto) {
+  listAudit(@Query() query: AdminAuditQueryDto) {
     return this.admin.listAudit(query);
+  }
+
+  @Get('audit/recent')
+  recentAudit() {
+    return this.admin.recentAudit();
+  }
+
+  @Get('audit/entity/:entityType/:entityId')
+  entityAudit(
+    @Param('entityType') entityType: string,
+    @Param('entityId') entityId: string,
+  ) {
+    if (!/^[A-Z][A-Z_]{0,63}$/.test(entityType) || entityId.length > 64) {
+      throw new BadRequestException('Invalid audit entity');
+    }
+    return this.admin.entityAudit(entityType, entityId);
   }
 }

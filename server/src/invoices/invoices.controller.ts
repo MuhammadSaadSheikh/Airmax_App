@@ -22,6 +22,7 @@ import {
   UpdateInvoiceStatusDto,
 } from './dto/invoice.dto';
 import { InvoicesService } from './invoices.service';
+import { Audited, byStatus } from '../common/audit/audit';
 
 @Controller('invoices')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -35,11 +36,13 @@ export class InvoicesController {
   }
   @Post()
   @Roles(Role.ADMIN)
+  @Audited('INVOICE_GENERATED', 'INVOICE')
   create(@Body() input: CreateInvoiceDto, @CurrentUser() actor: AuthUser) {
     return this.invoices.createInvoice(input, actor);
   }
   @Patch(':id/cancel')
   @Roles(Role.ADMIN)
+  @Audited('INVOICE_CANCELLED', 'INVOICE')
   cancel(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: CancelInvoiceDto,
@@ -49,6 +52,13 @@ export class InvoicesController {
   }
   @Patch(':id/status')
   @Roles(Role.ADMIN)
+  @Audited(
+    byStatus(
+      { PAID: 'INVOICE_MARKED_PAID', CANCELLED: 'INVOICE_CANCELLED' },
+      'INVOICE_STATUS_CHANGED',
+    ),
+    'INVOICE',
+  )
   updateStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: UpdateInvoiceStatusDto,

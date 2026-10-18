@@ -52,8 +52,8 @@ async function bootstrapAdmin(prisma, input) {
     });
     await transaction.auditLog.create({
       data: {
-        action: 'user.admin_bootstrapped',
-        entityType: 'User',
+        action: 'ADMIN_BOOTSTRAPPED',
+        entityType: 'USER',
         entityId: user.id,
       },
     });

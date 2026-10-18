@@ -22,6 +22,7 @@ import {
   CreateComplaintDto,
   UpdateComplaintStatusDto,
 } from './dto/complaint.dto';
+import { Audited } from '../common/audit/audit';
 
 @Controller('complaints')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -57,6 +58,7 @@ export class ComplaintsController {
 
   @Patch(':id/status')
   @Roles(Role.ADMIN)
+  @Audited('COMPLAINT_STATUS_CHANGED', 'COMPLAINT')
   updateStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: UpdateComplaintStatusDto,
@@ -67,6 +69,7 @@ export class ComplaintsController {
 
   @Post(':id/assign-technician')
   @Roles(Role.ADMIN)
+  @Audited('COMPLAINT_TECHNICIAN_ASSIGNED', 'COMPLAINT')
   assignTechnician(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: AssignTechnicianDto,

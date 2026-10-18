@@ -16,6 +16,7 @@ import { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
 import { WorkOrdersService } from '../work-orders/work-orders.service';
 import { UpdateTechnicianStatusDto } from './dto/technician.dto';
 import { TechniciansService } from './technicians.service';
+import { Audited } from '../common/audit/audit';
 
 @Controller('technicians')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -42,6 +43,7 @@ export class TechniciansController {
   }
 
   @Patch(':id/status')
+  @Audited('TECHNICIAN_STATUS_CHANGED', 'TECHNICIAN')
   changeStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: UpdateTechnicianStatusDto,

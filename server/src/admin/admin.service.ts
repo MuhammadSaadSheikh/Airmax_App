@@ -14,6 +14,7 @@ import {
 } from '../packages/dto/package.dto';
 import { PackagesService } from '../packages/packages.service';
 import { AdminRepository } from './admin.repository';
+import type { AdminAuditQueryDto } from './dto/admin-audit-query.dto';
 import {
   AdminAuditResponseDto,
   AdminComplaintResponseDto,
@@ -87,10 +88,29 @@ export class AdminService {
     return this.complaints.updateComplaintStatus(id, input, actor);
   }
 
-  async listAudit(query: CursorPageQueryDto) {
+  async listAudit(query: AdminAuditQueryDto) {
     const page = this.page(query);
-    const rows = await this.repository.findAudit(page);
+    const { entityType, entityId, actorId, action } = query;
+    const rows = await this.repository.findAudit(page, {
+      entityType,
+      entityId,
+      actorId,
+      action,
+    });
     return this.mapPage(rows, page.take - 1, AdminAuditResponseDto);
+  }
+
+  async recentAudit() {
+    const rows = await this.repository.findAudit({ take: 20 });
+    return rows.map(row => new AdminAuditResponseDto(row));
+  }
+
+  async entityAudit(entityType: string, entityId: string) {
+    const rows = await this.repository.findAudit(
+      { take: 100 },
+      { entityType, entityId },
+    );
+    return rows.map(row => new AdminAuditResponseDto(row));
   }
 
   private page(query: CursorPageQueryDto) {

@@ -57,6 +57,19 @@ export type AuditEventDto = {
 
 export type AdminAuditEvent = AuditEventDto;
 
+/** Shape returned by GET /admin/audit*; the server authors every audit row. */
+export type ServerAuditEventDto = {
+  id: string;
+  actorId: string | null;
+  actor: { name: string; role: string } | null;
+  action: string;
+  entityType: string;
+  entityId: string;
+  requestId: string | null;
+  metadata: unknown;
+  createdAt: string;
+};
+
 export type AuditFilters = {
   actorId?: string;
   action?: AuditAction;

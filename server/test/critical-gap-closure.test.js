@@ -144,8 +144,8 @@ test('admin activates a pending user and the change is audited', async () => {
   assert.deepEqual(calls.audits, [
     {
       actorId: adminId,
-      action: 'user.status_changed',
-      entityType: 'User',
+      action: 'USER_STATUS_CHANGED',
+      entityType: 'USER',
       entityId: userId,
       requestId: 'req-123',
       metadata: {
@@ -538,7 +538,7 @@ test('bootstrap creates one ACTIVE administrator with a hashed password', async 
   assert.equal(writes.users[0].status, UserStatus.ACTIVE);
   assert.notEqual(writes.users[0].passwordHash, bootstrapInput.password);
   assert.match(writes.users[0].passwordHash, /^\$2[aby]\$12\$/);
-  assert.equal(writes.audits[0].action, 'user.admin_bootstrapped');
+  assert.equal(writes.audits[0].action, 'ADMIN_BOOTSTRAPPED');
 });
 
 test('bootstrap refuses to run once any administrator exists', async () => {

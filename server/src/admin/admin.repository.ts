@@ -10,6 +10,12 @@ import {
 } from './dto/admin-response.dto';
 
 type PageRequest = { cursorId?: string; take: number };
+export type AuditFilters = {
+  entityType?: string;
+  entityId?: string;
+  actorId?: string;
+  action?: string;
+};
 
 function cursor(id?: string): { cursor?: { id: string }; skip?: number } {
   return id ? { cursor: { id }, skip: 1 } : {};
@@ -71,11 +77,13 @@ export class AdminRepository {
     });
   }
 
-  findAudit(page: PageRequest) {
+  // Newest first; id breaks ties so cursor pages stay stable.
+  findAudit(page: PageRequest, filters: AuditFilters = {}) {
     return this.prisma.auditLog.findMany({
       ...cursor(page.cursorId),
+      where: filters,
       take: page.take,
-      orderBy: { id: 'asc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: adminAuditSelect,
     });
   }
