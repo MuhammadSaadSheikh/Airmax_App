@@ -131,9 +131,9 @@ const styles = StyleSheet.create({
   },
   selected: {
     borderColor: colors.primary,
-    backgroundColor: colors.surfaceSelected,
+    backgroundColor: colors.primary,
   },
   chipLabel: { ...typography.small, color: colors.muted },
-  selectedLabel: { color: colors.primary },
+  selectedLabel: { color: colors.textOnAccent },
   pressed: { opacity: animation.opacity.pressed },
 });

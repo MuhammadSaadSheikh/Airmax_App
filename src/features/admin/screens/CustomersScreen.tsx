@@ -58,13 +58,6 @@ export default function CustomersScreen() {
         title="Customer operations"
         subtitle="Read-only account and connection directory"
       />
-      <CustomerFilterBar
-        search={search}
-        status={status}
-        onSearchChange={setSearch}
-        onStatusChange={setStatus}
-      />
-
       {customersQuery.isPending ? (
         <CustomerListSkeleton />
       ) : customersQuery.isError ? (
@@ -75,6 +68,16 @@ export default function CustomersScreen() {
         />
       ) : (
         <FlatList
+          ListHeaderComponent={
+            <View style={styles.listHeader}>
+              <CustomerFilterBar
+                search={search}
+                status={status}
+                onSearchChange={setSearch}
+                onStatusChange={setStatus}
+              />
+            </View>
+          }
           style={styles.flatList}
           data={customers}
           keyExtractor={item => item.id}
@@ -108,6 +111,7 @@ function ListSeparator() {
 }
 
 const styles = StyleSheet.create({
+  listHeader: { gap: spacing.md, marginBottom: spacing.md },
   screen: { flex: 1 },
   flatList: { flex: 1 },
   list: { paddingBottom: spacing.huge },

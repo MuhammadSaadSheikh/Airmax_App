@@ -63,12 +63,6 @@ export default function AdminComplaintsScreen() {
         title="Complaint operations"
         subtitle="Assign, progress and close customer tickets"
       />
-      {environment.useMockApi ? (
-        <View style={styles.notice}>
-          <ComplaintMockNotice />
-        </View>
-      ) : null}
-
       {complaintsQuery.isPending ? (
         <ComplaintListSkeleton />
       ) : complaintsQuery.isError ? (
@@ -79,14 +73,23 @@ export default function AdminComplaintsScreen() {
         />
       ) : (
         <>
-          <ComplaintSummaryGrid complaints={complaints} />
-          <ComplaintFilterBar
-            search={search}
-            status={status}
-            onSearchChange={setSearch}
-            onStatusChange={setStatus}
-          />
           <FlatList
+            ListHeaderComponent={
+              <View style={styles.listHeader}>
+                {environment.useMockApi ? (
+                  <View style={styles.notice}>
+                    <ComplaintMockNotice />
+                  </View>
+                ) : null}
+                <ComplaintSummaryGrid complaints={complaints} />
+                <ComplaintFilterBar
+                  search={search}
+                  status={status}
+                  onSearchChange={setSearch}
+                  onStatusChange={setStatus}
+                />
+              </View>
+            }
             style={styles.list}
             data={filteredComplaints}
             keyExtractor={item => item.id}
@@ -121,6 +124,7 @@ function ListSeparator() {
 }
 
 const styles = StyleSheet.create({
+  listHeader: { gap: spacing.md, marginBottom: spacing.md },
   screen: { flex: 1 },
   notice: { marginBottom: spacing.lg },
   list: { flex: 1 },

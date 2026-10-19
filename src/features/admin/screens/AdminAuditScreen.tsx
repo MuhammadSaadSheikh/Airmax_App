@@ -42,14 +42,6 @@ export default function AdminAuditScreen() {
         subtitle="Append-only administrative activity"
         showBack
       />
-      <AuditFilterBar
-        search={search}
-        entityType={entityType}
-        action={action}
-        onSearchChange={setSearch}
-        onEntityTypeChange={setEntityType}
-        onActionChange={setAction}
-      />
       {query.isPending ? (
         <AuditSkeleton />
       ) : query.isError ? (
@@ -60,6 +52,18 @@ export default function AdminAuditScreen() {
         />
       ) : (
         <FlatList
+          ListHeaderComponent={
+            <View style={styles.listHeader}>
+              <AuditFilterBar
+                search={search}
+                entityType={entityType}
+                action={action}
+                onSearchChange={setSearch}
+                onEntityTypeChange={setEntityType}
+                onActionChange={setAction}
+              />
+            </View>
+          }
           style={styles.list}
           data={query.data}
           keyExtractor={item => item.id}
@@ -86,6 +90,7 @@ function Separator() {
 }
 
 const styles = StyleSheet.create({
+  listHeader: { gap: spacing.md, marginBottom: spacing.md },
   screen: { flex: 1 },
   list: { flex: 1 },
   content: { paddingBottom: spacing.huge },

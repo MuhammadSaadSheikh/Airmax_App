@@ -1,22 +1,12 @@
 import type { ViewStyle } from 'react-native';
 import { colors } from './colors';
 
+// boxShadow blurs evenly on every side (iOS and Android); elevation and
+// shadowOffset only cast a shadow below the element.
 export const shadows = {
   none: {},
-  subtle: {
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  card: {
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.07,
-    shadowRadius: 24,
-    elevation: 3,
-  },
+  subtle: { boxShadow: '0px 2px 12px rgba(11, 27, 63, 0.07)' },
+  card: { boxShadow: '0px 4px 22px rgba(11, 27, 63, 0.08)' },
   glow: {
     shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 0 },

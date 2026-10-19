@@ -147,10 +147,10 @@ const styles = StyleSheet.create({
   },
   selected: {
     borderColor: colors.primary,
-    backgroundColor: colors.surfaceSelected,
+    backgroundColor: colors.primary,
   },
   label: { ...typography.label, color: colors.muted },
-  selectedLabel: { color: colors.primary },
+  selectedLabel: { color: colors.textOnAccent },
   pressed: { opacity: animation.opacity.pressed },
   custom: { marginBottom: spacing.lg },
   chipSection: { marginBottom: spacing.md },

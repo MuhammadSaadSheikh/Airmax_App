@@ -1,4 +1,3 @@
-import './global.css';
 import { StatusBar } from 'react-native';
 import { AppProviders } from '@/app/AppProviders';
 import { AppNavigator } from '@/navigation';

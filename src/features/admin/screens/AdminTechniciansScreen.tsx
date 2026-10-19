@@ -103,22 +103,26 @@ export default function AdminTechniciansScreen() {
         title="Technician operations"
         subtitle="Field team and work orders"
       />
-      {environment.useMockApi ? (
-        <View style={styles.notice}>
-          <TechnicianMockNotice />
-        </View>
-      ) : null}
-      <TechnicianSummaryGrid technicians={technicians} />
-      <TechnicianFilterBar
-        search={search}
-        status={status}
-        area={area}
-        areas={areas}
-        onSearchChange={setSearch}
-        onStatusChange={setStatus}
-        onAreaChange={setArea}
-      />
       <FlatList
+        ListHeaderComponent={
+          <View style={styles.listHeader}>
+            {environment.useMockApi ? (
+              <View style={styles.notice}>
+                <TechnicianMockNotice />
+              </View>
+            ) : null}
+            <TechnicianSummaryGrid technicians={technicians} />
+            <TechnicianFilterBar
+              search={search}
+              status={status}
+              area={area}
+              areas={areas}
+              onSearchChange={setSearch}
+              onStatusChange={setStatus}
+              onAreaChange={setArea}
+            />
+          </View>
+        }
         style={styles.list}
         data={filtered}
         keyExtractor={item => item.id}
@@ -151,6 +155,7 @@ function ListSeparator() {
 }
 
 const styles = StyleSheet.create({
+  listHeader: { gap: spacing.md, marginBottom: spacing.md },
   screen: { flex: 1 },
   notice: { marginBottom: spacing.lg },
   list: { flex: 1 },
