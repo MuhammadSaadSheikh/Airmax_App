@@ -7,7 +7,7 @@ import { PaymentStatusBadge } from './PaymentStatusBadge';
 
 function CurrentBillCardComponent({ bill, onPay, onInvoice }: { bill: CurrentBillSnapshot; onPay: () => void; onInvoice: () => void }) {
   return <GradientBackground colors={[...gradients.internetStatus]} style={styles.card}>
-    <View style={styles.header}><View><AppText style={styles.eyebrow}>CURRENT BILL</AppText><AppText style={styles.amount}>{money(bill.summary.currentAmount)}</AppText></View><PaymentStatusBadge status={bill.summary.status} /></View>
+    <View style={styles.header}><View><AppText style={styles.eyebrow}>CURRENT BILL</AppText><AppText style={styles.amount}>{money(bill.summary.currentAmount)}</AppText></View><PaymentStatusBadge status={bill.summary.status} onAccent /></View>
     <View style={styles.details}><View><AppText style={styles.label}>DUE DATE</AppText><AppText style={styles.value}>{bill.summary.dueDate}</AppText></View><View style={styles.days}><AppIcon name="time-outline" color={colors.white} size={18} /><AppText style={styles.daysText}>{bill.summary.daysRemaining} days remaining</AppText></View></View>
     <View style={styles.actions}><View style={styles.action}><PrimaryButton title="Pay now" icon="lock-closed-outline" onPress={onPay} /></View><View style={styles.action}><SecondaryButton title="View invoice" icon="document-text-outline" onPress={onInvoice} /></View></View>
   </GradientBackground>;

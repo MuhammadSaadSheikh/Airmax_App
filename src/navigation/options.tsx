@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { AppIcon, type AppIconName } from '@/components';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, radius, shadows } from '@/theme';
 import { animation } from '@/theme';
 import { getTabMetrics } from '@/utils/responsive';
 
@@ -21,7 +21,10 @@ export function createTabOptions(
     tabBarInactiveTintColor: colors.mutedStrong,
     tabBarStyle: {
       backgroundColor: colors.navigation,
-      borderTopColor: colors.border,
+      borderTopWidth: 0,
+      borderTopLeftRadius: radius.xxl,
+      borderTopRightRadius: radius.xxl,
+      ...shadows.card,
       height: metrics.height,
       paddingTop: 7,
       paddingBottom: metrics.safeBottom,
