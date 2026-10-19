@@ -1,3 +1,4 @@
+import { environment } from '@/config/environment';
 import { useCallback } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { AppScreen, AppText, ErrorState, SkeletonCard } from '@/components';
@@ -24,27 +25,32 @@ export default function SupportHomeScreen() {
     [navigation],
   );
 
+  // Guided diagnostics need live network telemetry, which only mock mode has.
   const list = [
-    {
-      icon: 'sparkles-outline',
-      title: 'AI help',
-      subtitle: 'Identify an issue',
-      onPress: () =>
-        navigation.navigate('Diagnostics', { issueType: 'general' }),
-    },
+    ...(environment.useMockApi
+      ? [
+          {
+            icon: 'sparkles-outline',
+            title: 'AI help',
+            subtitle: 'Identify an issue',
+            onPress: () =>
+              navigation.navigate('Diagnostics', { issueType: 'general' }),
+          } as const,
+        ]
+      : []),
     {
       icon: 'ticket-outline',
       title: 'My tickets',
       subtitle: 'Track every update',
       onPress: () => navigation.navigate('ComplaintHistory'),
-    },
+    } as const,
     {
       icon: 'add-circle-outline',
       title: 'Complaint',
       subtitle: 'Create a new ticket',
       onPress: () => navigation.navigate('CreateComplaint'),
-    },
-  ] as const;
+    } as const,
+  ];
 
   return (
     <AppScreen contentContainerStyle={styles.content}>
@@ -62,28 +68,10 @@ export default function SupportHomeScreen() {
             />
           ))}
         </ScrollView>
-        {/* <QuickHelpCard
-          icon="sparkles-outline"
-          title="AI help"
-          subtitle="Identify an issue"
-          onPress={() =>
-            navigation.navigate('Diagnostics', { issueType: 'general' })
-          }
-        /> */}
-        {/* <QuickHelpCard
-          icon="ticket-outline"
-          title="My tickets"
-          subtitle="Track every update"
-          onPress={() => navigation.navigate('ComplaintHistory')}
-        /> */}
-        {/* <QuickHelpCard
-          icon="add-circle-outline"
-          title="Complaint"
-          subtitle="Create a new ticket"
-          onPress={() => navigation.navigate('CreateComplaint')}
-        /> */}
       </View>
-      <DiagnosticCard onPress={() => navigation.navigate('Diagnostics')} />
+      {environment.useMockApi ? (
+        <DiagnosticCard onPress={() => navigation.navigate('Diagnostics')} />
+      ) : null}
       <View style={styles.sectionRow}>
         <AppText style={styles.sectionTitle}>Active tickets</AppText>
         <AppText

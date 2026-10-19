@@ -163,18 +163,20 @@ export default function NotificationCenterScreen() {
         subtitle={`${unread} unread · AIRMAX updates`}
         showBack
         action={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Notification settings"
-            onPress={() => navigation.navigate('NotificationSettings')}
-            style={({ pressed }) => [
-              styles.settings,
-              pressed && styles.pressed,
-            ]}
-          >
-            <AppIcon name="settings-outline" size={21} />
-            <NotificationBadge count={unread} />
-          </Pressable>
+          notificationService.supportsPreferences ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Notification settings"
+              onPress={() => navigation.navigate('NotificationSettings')}
+              style={({ pressed }) => [
+                styles.settings,
+                pressed && styles.pressed,
+              ]}
+            >
+              <AppIcon name="settings-outline" size={21} />
+              <NotificationBadge count={unread} />
+            </Pressable>
+          ) : undefined
         }
       />
       <NotificationFilter value={filter} onChange={setFilter} />

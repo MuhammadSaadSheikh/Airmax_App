@@ -28,7 +28,12 @@ export function ButtonBase({
   feedbackState = 'idle',
 }: ButtonBaseProps) {
   const isDisabled = disabled || loading;
-  const foreground = variant === 'secondary' ? colors.primary : colors.text;
+  const foreground =
+    variant === 'primary' || feedbackState === 'success'
+      ? colors.textOnAccent
+      : variant === 'danger'
+        ? colors.danger
+        : colors.primary;
   const body = (
     <View style={styles.content}>
       {loading ? (

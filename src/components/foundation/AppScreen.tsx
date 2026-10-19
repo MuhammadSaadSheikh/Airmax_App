@@ -4,14 +4,14 @@ import {
   type ScrollViewProps,
   StyleSheet,
   useWindowDimensions,
-  View,
   type ViewStyle,
 } from 'react-native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import { colors } from '@/theme';
+import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import { animation, colors } from '@/theme';
 import { getScreenMetrics } from '@/utils/responsive';
 
 type AppScreenProps = PropsWithChildren<{
@@ -44,22 +44,33 @@ export function AppScreen({
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps={keyboardShouldPersistTaps}
           automaticallyAdjustKeyboardInsets
-          contentContainerStyle={[
-            styles.content,
-            responsiveStyle,
-            contentContainerStyle,
-          ]}
+          contentContainerStyle={[styles.content, responsiveStyle]}
         >
-          {children}
+          {/* Screen styles (gap, padding) apply to the animated wrapper. */}
+          <Animated.View
+            entering={screenEntering}
+            style={[styles.content, contentContainerStyle]}
+          >
+            {children}
+          </Animated.View>
         </ScrollView>
       ) : (
-        <View style={[styles.content, responsiveStyle, contentContainerStyle]}>
+        <Animated.View
+          entering={screenEntering}
+          style={[styles.content, responsiveStyle, contentContainerStyle]}
+        >
           {children}
-        </View>
+        </Animated.View>
       )}
     </SafeAreaView>
   );
 }
+
+// One gentle slide-up as each screen opens; skipped when the OS reduces motion.
+const screenEntering = FadeInDown.duration(animation.duration.normal)
+  .springify()
+  .damping(animation.spring.gentle.damping)
+  .reduceMotion(ReduceMotion.System);
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },

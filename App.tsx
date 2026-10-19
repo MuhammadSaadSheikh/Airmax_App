@@ -8,7 +8,7 @@ export default function App() {
   return (
     <AppProviders>
       <StatusBar
-        barStyle="light-content"
+        barStyle="dark-content"
         backgroundColor={colors.background}
         translucent={false}
       />

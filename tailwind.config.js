@@ -5,7 +5,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        navy: '#050B1E', panel: '#0B1733', cyan: '#00C8FF', electric: '#1976FF', muted: '#8DA2C8'
+        navy: '#0B1B3F', panel: '#FFFFFF', cyan: '#1E6BF0', electric: '#1550D6', muted: '#677795'
       },
       fontFamily: {
         sans: ['Manrope_400Regular'],

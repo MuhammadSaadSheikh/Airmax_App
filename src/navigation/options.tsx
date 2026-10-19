@@ -14,6 +14,7 @@ export function createTabOptions(
   const metrics = getTabMetrics(width, bottomInset);
   return ({ route }) => ({
     headerShown: false,
+    animation: 'shift',
     tabBarHideOnKeyboard: true,
     sceneStyle: styles.scene,
     tabBarActiveTintColor: colors.primary,
