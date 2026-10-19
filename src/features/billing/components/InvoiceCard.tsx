@@ -3,7 +3,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { AppIcon, AppText, Surface } from '@/components';
 import type { Invoice } from '@/services/billing';
-import { animation, colors, money, spacing, typography } from '@/theme';
+import {
+  animation,
+  colors,
+  formatDate,
+  money,
+  spacing,
+  typography,
+} from '@/theme';
 import { PaymentStatusBadge } from './PaymentStatusBadge';
 
 function InvoiceCardComponent({
@@ -36,9 +43,10 @@ function InvoiceCardComponent({
             />
           </View>
           <View style={styles.copy}>
-            <AppText style={styles.id}>{invoice.id}</AppText>
+            <AppText style={styles.id}>{invoice.invoiceNumber}</AppText>
             <AppText style={styles.date}>
-              Issued {invoice.date} · Due {invoice.dueDate}
+              Issued {formatDate(invoice.date)} · Due{' '}
+              {formatDate(invoice.dueDate)}
             </AppText>
           </View>
           <View style={styles.right}>

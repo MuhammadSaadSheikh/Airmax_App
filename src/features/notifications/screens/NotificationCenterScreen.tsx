@@ -17,7 +17,6 @@ import {
 } from '@/components';
 import { environment } from '@/config/environment';
 import {
-  NotificationBadge,
   NotificationCard,
   NotificationEmptyState,
   NotificationFilter,
@@ -174,7 +173,6 @@ export default function NotificationCenterScreen() {
               ]}
             >
               <AppIcon name="settings-outline" size={21} />
-              <NotificationBadge count={unread} />
             </Pressable>
           ) : undefined
         }

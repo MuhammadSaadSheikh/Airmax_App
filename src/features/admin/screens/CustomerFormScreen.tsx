@@ -1,11 +1,12 @@
 import { useAdminNavigation } from '@/navigation';
 import { Alert } from 'react-native';
-import { Button, Header, Input, Screen } from '@/components';
+import { Button, DateField, Header, Input, Screen } from '@/components';
 import { useState } from 'react';
 export default function CustomerForm() {
   const navigation = useAdminNavigation();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [installationDate, setInstallationDate] = useState('');
   return (
     <Screen>
       <Header title="Add customer" subtitle="Create a connection account" />
@@ -29,10 +30,10 @@ export default function CustomerForm() {
         icon="speedometer-outline"
         value="Premium · 100 Mbps"
       />
-      <Input
+      <DateField
         label="Installation date"
-        icon="calendar-outline"
-        value="15 August 2026"
+        value={installationDate}
+        onChange={setInstallationDate}
       />
       <Button
         title="Create customer"

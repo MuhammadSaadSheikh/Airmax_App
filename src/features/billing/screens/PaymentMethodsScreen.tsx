@@ -22,7 +22,7 @@ import {
   usePaymentMethods,
 } from '@/services/billing';
 import { useCustomerProfile } from '@/services/customer/customerQueries';
-import { colors, money, spacing, typography } from '@/theme';
+import { colors, formatDate, money, spacing, typography } from '@/theme';
 
 export default function PaymentMethodsScreen() {
   const navigation = useCustomerNavigation();
@@ -105,9 +105,9 @@ export default function PaymentMethodsScreen() {
           {money(billQuery.data.summary.currentAmount)}
         </AppText>
         <View style={styles.billLine}>
-          <AppText style={styles.billText}>{billQuery.data.invoice.id}</AppText>
+          <AppText style={styles.billText}>{billQuery.data.invoice.invoiceNumber}</AppText>
           <AppText style={styles.billText}>
-            Due {billQuery.data.summary.dueDate}
+            Due {formatDate(billQuery.data.summary.dueDate)}
           </AppText>
         </View>
       </Surface>

@@ -38,7 +38,7 @@ export function RecommendationCard({
           style={styles.card}
         >
           <View style={styles.icon}>
-            <AppIcon name="sparkles" size={22} color={colors.text} />
+            <AppIcon name="sparkles" size={22} color={colors.white} />
           </View>
           <AppText style={styles.eyebrow}>RECOMMENDED FOR YOU</AppText>
           <AppText style={styles.title}>{recommendation.title}</AppText>
@@ -49,7 +49,7 @@ export function RecommendationCard({
             <AppText style={styles.actionLabel}>
               {recommendation.actionLabel}
             </AppText>
-            <AppIcon name="arrow-forward" size={17} color={colors.text} />
+            <AppIcon name="arrow-forward" size={17} color={colors.white} />
           </View>
         </GradientBackground>
       </Pressable>
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.md,
-    backgroundColor: colors.overlaySoft,
+    backgroundColor: colors.borderOnAccent,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.sectionTitle,
-    color: colors.text,
+    color: colors.white,
     marginTop: spacing.xs,
   },
   description: {
@@ -90,6 +90,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.md,
   },
-  actionLabel: { ...typography.label, color: colors.text },
+  actionLabel: { ...typography.label, color: colors.white },
   pressed: { opacity: animation.opacity.pressed },
 });

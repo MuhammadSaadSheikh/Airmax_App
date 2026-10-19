@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { navigationActions } from '@/navigation';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Button, Header, Input, Screen, ui } from '@/components';
+import { Button, DateField, Header, Input, Screen, ui } from '@/components';
 import { colors } from '@/theme';
 import { installationsService } from '@/services/api';
 import { packageService } from '@/services/packages';
@@ -13,7 +13,7 @@ export default function Install() {
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [pkg, setPkg] = useState('plus');
-  const [date, setDate] = useState('15 August 2026');
+  const [date, setDate] = useState('');
   const packagesQuery = useQuery({
     queryKey: queryKeys.installationPackageCatalogue,
     queryFn: packageService.getPackages,
@@ -77,11 +77,11 @@ export default function Install() {
           </Pressable>
         ))}
       </View>
-      <Input
+      <DateField
         label="Preferred installation date"
-        icon="calendar-outline"
         value={date}
-        onChangeText={setDate}
+        onChange={setDate}
+        minimumDate={new Date()}
       />
       {!installationsService.supportsSubmission ? (
         <Text style={styles.unavailable}>

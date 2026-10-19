@@ -88,7 +88,7 @@ export default function RecommendationDetailScreen({ route }: Props) {
           style={styles.hero}
         >
           <View style={styles.heroIcon}>
-            <AppIcon name="sparkles" size={29} color={colors.text} />
+            <AppIcon name="sparkles" size={29} color={colors.white} />
           </View>
           <AppText style={styles.eyebrow}>SMART AIRMAX SUGGESTION</AppText>
           <AppText style={styles.title}>{recommendation.title}</AppText>
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: radius.lg,
-    backgroundColor: colors.overlaySoft,
+    backgroundColor: colors.borderOnAccent,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.xl,
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   eyebrow: { ...typography.small, color: colors.textHeroSecondary },
   title: {
     ...typography.screenTitle,
-    color: colors.text,
+    color: colors.white,
     marginTop: spacing.sm,
   },
   description: {
