@@ -1,3 +1,8 @@
+# Stripe's Swift Package resolution needs dynamic frameworks; this app links
+# pods statically, so resolve the Stripe iOS SDK through CocoaPods instead.
+# Deprecated by Stripe: revisit before upgrading @stripe/stripe-react-native.
+$StripeDisableSPM = true
+
 # Resolve react_native_pods.rb with node to allow for hoisting
 require Pod::Executable.execute_command('node', ['-p',
   'require.resolve(

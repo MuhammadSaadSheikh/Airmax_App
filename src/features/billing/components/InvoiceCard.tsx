@@ -43,7 +43,14 @@ function InvoiceCardComponent({
             />
           </View>
           <View style={styles.copy}>
-            <AppText style={styles.id}>{invoice.invoiceNumber}</AppText>
+            <AppText
+              style={styles.id}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {invoice.invoiceNumber}
+            </AppText>
             <AppText style={styles.date}>
               Issued {formatDate(invoice.date)} · Due{' '}
               {formatDate(invoice.dueDate)}
