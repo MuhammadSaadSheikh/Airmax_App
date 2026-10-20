@@ -6,6 +6,7 @@ import {
   colors,
   formatDate,
   money,
+  paymentTitle,
   radius,
   spacing,
   typography,
@@ -15,7 +16,7 @@ import { PaymentStatusBadge } from './PaymentStatusBadge';
 function TransactionItemComponent({ payment }: { payment: Payment }) {
   return (
     <Surface
-      accessibilityLabel={`Payment ${payment.id}, ${payment.status}`}
+      accessibilityLabel={`${paymentTitle(payment.method)}, ${payment.status}`}
       style={styles.item}
     >
       <View style={styles.icon}>
@@ -26,10 +27,8 @@ function TransactionItemComponent({ payment }: { payment: Payment }) {
         />
       </View>
       <View style={styles.copy}>
-        <AppText style={styles.id}>{payment.id}</AppText>
-        <AppText style={styles.detail}>
-          {formatDate(payment.date)} · {payment.method}
-        </AppText>
+        <AppText style={styles.id}>{paymentTitle(payment.method)}</AppText>
+        <AppText style={styles.detail}>{formatDate(payment.date)}</AppText>
         <AppText style={styles.reference}>
           Reference {payment.reference}
         </AppText>

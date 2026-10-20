@@ -1,6 +1,6 @@
 import { environment } from '@/config/environment';
 import { useCallback } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppScreen, AppText, ErrorState, SkeletonCard } from '@/components';
 import {
   ComplaintCard,
@@ -110,12 +110,7 @@ export default function SupportHomeScreen() {
         </AppText>
       ) : null}
       <SupportChatButton
-        onPress={() =>
-          Alert.alert(
-            'AIRMAX support',
-            'Live support integration is ready for the support API.',
-          )
-        }
+        onPress={() => navigation.navigate('CreateComplaint')}
       />
     </AppScreen>
   );

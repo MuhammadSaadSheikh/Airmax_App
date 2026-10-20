@@ -51,9 +51,7 @@ function CurrentBillCardComponent({
         </View>
         <View style={styles.days}>
           <AppIcon name="time-outline" color={colors.white} size={18} />
-          <AppText style={styles.daysText}>
-            {bill.summary.daysRemaining} days remaining
-          </AppText>
+          <AppText style={styles.daysText}>{dueLabel(bill)}</AppText>
         </View>
       </View>
       <View style={styles.actions}>
@@ -74,6 +72,15 @@ function CurrentBillCardComponent({
       </View>
     </GradientBackground>
   );
+}
+// A past due date reads as overdue, not as "0 days remaining".
+function dueLabel(bill: CurrentBillSnapshot) {
+  if (bill.summary.currentAmount <= 0) return 'Nothing due';
+  if (bill.summary.daysRemaining > 0)
+    return `${bill.summary.daysRemaining} days remaining`;
+  return new Date(bill.summary.dueDate).getTime() < Date.now()
+    ? 'Overdue'
+    : 'Due today';
 }
 export const CurrentBillCard = memo(CurrentBillCardComponent);
 

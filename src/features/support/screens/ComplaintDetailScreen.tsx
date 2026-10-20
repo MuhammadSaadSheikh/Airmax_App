@@ -1,11 +1,10 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   AppHeader,
   AppScreen,
   AppText,
   ErrorState,
-  SecondaryButton,
   SkeletonCard,
   StatusBadge,
   Surface,
@@ -23,7 +22,7 @@ import {
   useComplaintTechnician,
   useWorkOrderTracking,
 } from '@/services/support';
-import { colors, spacing, typography } from '@/theme';
+import { colors, spacing, ticketLabel, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'ComplaintDetail'>;
 
@@ -82,7 +81,11 @@ export default function ComplaintDetailScreen({ route }: Props) {
     : undefined;
   return (
     <AppScreen contentContainerStyle={styles.content}>
-      <AppHeader title="Complaint detail" subtitle={complaint.id} showBack />
+      <AppHeader
+        title="Complaint detail"
+        subtitle={`Ticket ${ticketLabel(complaint.id)}`}
+        showBack
+      />
       <Surface style={styles.summary}>
         <View style={styles.topRow}>
           <AppText style={styles.category}>
@@ -126,16 +129,6 @@ export default function ComplaintDetailScreen({ route }: Props) {
       {complaint.resolution ? (
         <ResolutionCard resolution={complaint.resolution} />
       ) : null}
-      <SecondaryButton
-        title="CONTACT SUPPORT"
-        icon="chatbubble-ellipses-outline"
-        onPress={() =>
-          Alert.alert(
-            'AIRMAX support',
-            `A support agent can see ticket ${complaint.id}.`,
-          )
-        }
-      />
     </AppScreen>
   );
 }
