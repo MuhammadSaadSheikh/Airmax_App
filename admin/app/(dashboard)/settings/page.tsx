@@ -52,7 +52,7 @@ export default function Page() {
           {action.busy ? 'Running…' : 'Run billing now'}
         </button>
         {action.error && (
-          <p role="alert" className="text-rose-400">
+          <p role="alert" className="text-rose-600">
             {action.error}
           </p>
         )}
@@ -75,7 +75,7 @@ export default function Page() {
             <p className="muted mt-2 text-sm">
               Configured on the API server through environment variables:
             </p>
-            <p className="mt-2 font-mono text-xs text-[#b9cae6]">{variables}</p>
+            <p className="mt-2 font-mono text-xs text-slate-600">{variables}</p>
           </section>
         ))}
       </div>

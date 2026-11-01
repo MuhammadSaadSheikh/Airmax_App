@@ -7,7 +7,7 @@ export function Foundation({ reports = false }: { reports?: boolean }) {
   return (
     <>
       <header className="mb-8">
-        <p className="text-sm font-bold text-[#00c8ff]">OPERATIONS</p>
+        <p className="text-sm font-bold text-blue-600">OPERATIONS</p>
         <h1 className="mt-2 text-3xl font-black">
           {reports ? 'Reports' : 'Network overview'}
         </h1>

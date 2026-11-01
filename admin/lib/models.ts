@@ -92,8 +92,13 @@ export type Technician = {
   id: string;
   name: string;
   employeeNumber: string;
+  phone?: string;
+  serviceAreaId?: string | null;
+  serviceArea?: { city: string; name: string } | null;
+  workOrderCount?: number;
   status: string;
 };
+export type ServiceArea = { id: string; city: string; name: string };
 export type BillingRun = {
   skipped: boolean;
   overdue: number;

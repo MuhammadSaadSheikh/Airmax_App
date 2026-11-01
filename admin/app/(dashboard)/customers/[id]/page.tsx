@@ -120,7 +120,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                     value={customer.data.status}
                     disabled={action.busy}
                     onChange={event => changeStatus(event.target.value)}
-                    className="rounded-lg border border-[#20365e] bg-[#050b1e] p-2"
+                    className="rounded-lg border border-slate-200 bg-white p-2"
                   >
                     {['ACTIVE', 'SUSPENDED', 'INACTIVE'].map(status => (
                       <option key={status}>{status}</option>
@@ -134,7 +134,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
         retry={customer.reload}
       />
       {action.error && (
-        <p role="alert" className="panel mt-6 p-5 text-rose-400">
+        <p role="alert" className="panel mt-6 p-5 text-rose-600">
           {action.error}
         </p>
       )}
@@ -170,7 +170,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                   onClick={() =>
                     invoiceAction(row, 'status', { status: 'PENDING' })
                   }
-                  className="font-bold text-[#00c8ff] disabled:opacity-40"
+                  className="font-bold text-blue-600 disabled:opacity-40"
                 >
                   Issue
                 </button>
@@ -182,7 +182,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                     setPaymentKey(newIdempotencyKey());
                     setPaying(row);
                   }}
-                  className="font-bold text-[#00c8ff] disabled:opacity-40"
+                  className="font-bold text-blue-600 disabled:opacity-40"
                 >
                   Record payment
                 </button>
@@ -191,7 +191,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                 <button
                   disabled={action.busy}
                   onClick={() => invoiceAction(row, 'cancel', {})}
-                  className="font-bold text-rose-400 disabled:opacity-40"
+                  className="font-bold text-rose-600 disabled:opacity-40"
                 >
                   Cancel
                 </button>
@@ -235,7 +235,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
             <button
               type="button"
               onClick={() => setPaying(undefined)}
-              className="font-bold text-[#8da2c8]"
+              className="font-bold text-slate-500"
             >
               Cancel
             </button>

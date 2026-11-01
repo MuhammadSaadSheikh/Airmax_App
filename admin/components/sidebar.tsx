@@ -8,6 +8,7 @@ import {
   Package,
   Settings,
   UserCheck,
+  Wrench,
   Users,
 } from 'lucide-react';
 const links = [
@@ -17,20 +18,21 @@ const links = [
   ['/packages', 'Packages', Package],
   ['/payments', 'Payments', CreditCard],
   ['/complaints', 'Complaints', Headphones],
+  ['/technicians', 'Technicians', Wrench],
   ['/reports', 'Reports', BarChart3],
   ['/audit', 'Audit', BarChart3],
   ['/settings', 'Settings', Settings],
 ] as const;
 export function Sidebar() {
   return (
-    <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-[#20365e] bg-[#07142b] p-6 lg:block">
-      <div className="mb-10 text-2xl font-black tracking-[.2em] text-[#00c8ff]">
+    <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-slate-200 bg-white p-6 lg:block">
+      <div className="mb-10 text-2xl font-black tracking-[.2em] text-blue-600">
         AIRMAX
       </div>
       <nav className="space-y-2">
         {links.map(([href, label, Icon]) => (
           <Link
-            className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#b9cae6] hover:bg-[#102548] hover:text-white"
+            className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-blue-50 hover:text-blue-700"
             href={href}
             key={href}
           >

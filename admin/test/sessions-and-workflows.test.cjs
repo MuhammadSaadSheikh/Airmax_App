@@ -105,10 +105,21 @@ test('the proxy allows the new admin workflows and nothing broader', () => {
     ['POST', `/payments/${id}/confirm`],
     ['POST', `/complaints/${id}/assign-technician`],
     ['POST', '/admin/billing/run'],
+    ['GET', '/technicians/service-areas'],
+    ['POST', '/technicians'],
+    ['PATCH', `/technicians/${id}`],
+    ['PATCH', `/technicians/${id}/status`],
+    ['PATCH', `/packages/${id}/deactivate`],
+    ['PATCH', `/subscriptions/${id}/activate`],
+    ['PATCH', `/subscriptions/${id}/cancel`],
+    ['PATCH', `/subscriptions/${id}/package`],
+    ['PATCH', `/payments/${id}/refund`],
+    ['POST', `/integrations/payments/${id}/refund`],
   ])
     assert.equal(allowedRoute(method, path), true, `${method} ${path}`);
   for (const [method, path] of [
-    ['PATCH', `/payments/${id}/refund`],
+    ['POST', `/integrations/payments/${id}/create`],
+    ['DELETE', `/technicians/${id}`],
     ['POST', '/auth/register'],
     ['GET', `/users/${id}/status`],
     ['DELETE', `/users/${id}`],

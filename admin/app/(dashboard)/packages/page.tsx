@@ -4,6 +4,7 @@ import { ResourcePage } from '@/components/resource-page';
 import {
   buttonClass,
   fieldClass,
+  linkButtonClass,
   Pagination,
   useCursor,
 } from '@/components/data-controls';
@@ -43,6 +44,23 @@ export default function Page() {
       setBusy(false);
     }
   }
+  // Inactive packages stay on existing subscriptions but cannot be chosen anew.
+  async function toggle(item: Package) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(
+        `/packages/${item.id}/${item.status === 'ACTIVE' ? 'deactivate' : 'activate'}`,
+        { method: 'PATCH', body: '{}' },
+      );
+      state.reload();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Update failed');
+    } finally {
+      setBusy(false);
+    }
+  }
   const current = editing && editing !== 'new' ? editing : undefined;
   return (
     <>
@@ -54,11 +72,11 @@ export default function Page() {
           setError('');
           setEditing('new');
         }}
-        columns={['Name', 'Speed', 'Price', 'Billing period', 'Status']}
+        columns={['Name', 'Speed', 'Price', 'Billing period', 'Status', '']}
         rows={(state.data ?? []).map(row => [
           <button
             key={row.id}
-            className="text-[#00c8ff]"
+            className="text-blue-600"
             onClick={() => {
               setError('');
               setEditing(row);
@@ -70,10 +88,24 @@ export default function Page() {
           `Rs. ${row.price}`,
           row.billingPeriod,
           row.status,
+          <button
+            key={`${row.id}-toggle`}
+            disabled={busy}
+            onClick={() => void toggle(row)}
+            className={linkButtonClass}
+          >
+            {row.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+          </button>,
         ])}
         {...state}
         retry={state.reload}
-      />
+      >
+        {error && !editing && (
+          <p role="alert" className="mb-5 text-rose-600">
+            {error}
+          </p>
+        )}
+      </ResourcePage>
       <Pagination
         previous={page.previous}
         next={
@@ -140,7 +172,7 @@ export default function Page() {
             </select>
           </label>
           {error && (
-            <p role="alert" className="text-rose-400">
+            <p role="alert" className="text-rose-600">
               {error}
             </p>
           )}

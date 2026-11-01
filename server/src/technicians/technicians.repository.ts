@@ -18,6 +18,16 @@ export class TechniciansRepository {
     });
   }
 
+  create(data: Prisma.TechnicianUncheckedCreateInput) {
+    return this.prisma.technician.create({ data, include: technicianInclude });
+  }
+  findServiceAreas() {
+    return this.prisma.serviceArea.findMany({
+      where: { active: true },
+      select: { id: true, city: true, name: true },
+      orderBy: [{ city: 'asc' }, { name: 'asc' }],
+    });
+  }
   findById(id: string) {
     return this.prisma.technician.findUnique({
       where: { id },
@@ -49,7 +59,7 @@ export class TechniciansRepository {
     });
   }
 
-  update(id: string, data: Prisma.TechnicianUpdateInput) {
+  update(id: string, data: Prisma.TechnicianUncheckedUpdateInput) {
     return this.prisma.technician.update({
       where: { id },
       data,

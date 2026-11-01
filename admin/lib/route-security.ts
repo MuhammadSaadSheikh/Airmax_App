@@ -6,13 +6,13 @@ export function requireSameOrigin(request: Request) {
 const id = '[0-9a-fA-F-]{36}';
 const routes: Record<string, RegExp> = {
   GET: new RegExp(
-    `^/(reports/foundation|users|technicians|admin/(customers|packages|subscriptions|payments|complaints|audit)|admin/(customers|complaints)/${id}|customers/${id}/(subscriptions|invoices))$`,
+    `^/(reports/foundation|users|technicians|technicians/service-areas|admin/(customers|packages|subscriptions|payments|complaints|audit)|admin/(customers|complaints)/${id}|customers/${id}/(subscriptions|invoices))$`,
   ),
   POST: new RegExp(
-    `^/(admin/packages|admin/billing/run|customers|invoices|payments|payments/${id}/confirm|complaints/${id}/assign-technician)$`,
+    `^/(admin/packages|admin/billing/run|customers|invoices|payments|technicians|payments/${id}/confirm|integrations/payments/${id}/refund|complaints/${id}/assign-technician)$`,
   ),
   PATCH: new RegExp(
-    `^/(admin/(packages/${id}|complaints/${id}/status)|users/${id}/status|customers/${id}/status|invoices/${id}/(status|cancel))$`,
+    `^/(admin/(packages/${id}|complaints/${id}/status)|packages/${id}/(activate|deactivate)|subscriptions/${id}/(activate|cancel|package)|payments/${id}/refund|technicians/${id}(/status)?|users/${id}/status|customers/${id}/status|invoices/${id}/(status|cancel))$`,
   ),
 };
 export function allowedRoute(method: string, path: string) {

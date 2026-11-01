@@ -19,7 +19,7 @@ export default function Page() {
   // Manual confirmation is for offline methods; Stripe settles via webhook.
   const [confirming, setConfirming] = useState<{
     payment: Payment;
-    result: 'SUCCESS' | 'FAILED';
+    result: 'SUCCESS' | 'FAILED' | 'REFUND';
   }>();
   async function confirm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,6 +28,27 @@ export default function Page() {
     const detail = String(
       new FormData(event.currentTarget).get('detail') ?? '',
     ).trim();
+    // Stripe refunds go through the provider and settle by webhook; offline
+    // payments are recorded as refunded directly.
+    if (result === 'REFUND') {
+      await action.run(
+        () =>
+          payment.paymentMethod === 'STRIPE_CARD'
+            ? api(`/integrations/payments/${payment.id}/refund`, {
+                method: 'POST',
+                body: '{}',
+              })
+            : api(`/payments/${payment.id}/refund`, {
+                method: 'PATCH',
+                body: JSON.stringify({ reason: detail }),
+              }),
+        () => {
+          setConfirming(undefined);
+          state.reload();
+        },
+      );
+      return;
+    }
     await action.run(
       () =>
         api(`/payments/${payment.id}/confirm`, {
@@ -75,7 +96,7 @@ export default function Page() {
                 onClick={() =>
                   setConfirming({ payment: row, result: 'SUCCESS' })
                 }
-                className="font-bold text-[#00c8ff] disabled:opacity-40"
+                className="font-bold text-blue-600 disabled:opacity-40"
               >
                 Confirm received
               </button>
@@ -84,11 +105,20 @@ export default function Page() {
                 onClick={() =>
                   setConfirming({ payment: row, result: 'FAILED' })
                 }
-                className="font-bold text-rose-400 disabled:opacity-40"
+                className="font-bold text-rose-600 disabled:opacity-40"
               >
                 Mark failed
               </button>
             </div>
+          ) : row.status === 'SUCCESS' ? (
+            <button
+              key={row.id}
+              disabled={action.busy}
+              onClick={() => setConfirming({ payment: row, result: 'REFUND' })}
+              className="font-bold text-rose-600 disabled:opacity-40"
+            >
+              Refund
+            </button>
           ) : (
             '—'
           ),
@@ -96,11 +126,11 @@ export default function Page() {
         {...state}
         retry={state.reload}
       >
-        <Link className="mb-5 block text-[#00c8ff]" href="/subscriptions">
+        <Link className="mb-5 block text-blue-600" href="/subscriptions">
           View subscriptions →
         </Link>
         {action.error && (
-          <p role="alert" className="mb-5 text-rose-400">
+          <p role="alert" className="mb-5 text-rose-600">
             {action.error}
           </p>
         )}
@@ -110,13 +140,17 @@ export default function Page() {
           <h2 className="font-bold">
             {confirming.result === 'SUCCESS'
               ? `Confirm Rs. ${confirming.payment.amount} received`
-              : 'Mark payment as failed'}{' '}
+              : confirming.result === 'REFUND'
+                ? `Refund Rs. ${confirming.payment.amount}`
+                : 'Mark payment as failed'}{' '}
             for {confirming.payment.invoiceNumber}
           </h2>
           <label className="block">
             {confirming.result === 'SUCCESS'
               ? 'Bank or receipt reference'
-              : 'Reason it failed'}
+              : confirming.result === 'REFUND'
+                ? 'Reason for the refund'
+                : 'Reason it failed'}
             <input
               id="confirm-detail"
               name="detail"
@@ -132,7 +166,7 @@ export default function Page() {
             <button
               type="button"
               onClick={() => setConfirming(undefined)}
-              className="font-bold text-[#8da2c8]"
+              className="font-bold text-slate-500"
             >
               Cancel
             </button>

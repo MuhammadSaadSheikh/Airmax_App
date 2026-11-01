@@ -1,3 +1,29 @@
-@import "tailwindcss";
-:root{color-scheme:dark;--navy:#050b1e;--panel:#0b1733;--line:#20365e;--cyan:#00c8ff;--muted:#8da2c8}
-*{box-sizing:border-box}body{margin:0;background:var(--navy);color:#f7faff;font-family:Inter,ui-sans-serif,system-ui}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px}.muted{color:var(--muted)}
+@import 'tailwindcss';
+/* Light theme matching the mobile app: white surfaces, blue accents, navy text. */
+:root {
+  color-scheme: light;
+  --bg: #f3f6fc;
+  --panel: #ffffff;
+  --line: #e6ecf6;
+  --brand: #1e6bf0;
+  --text: #0b1b3f;
+  --muted: #677795;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 4px 22px rgba(11, 27, 63, 0.08);
+}
+.muted {
+  color: var(--muted);
+}

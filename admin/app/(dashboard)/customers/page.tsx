@@ -23,7 +23,7 @@ export default function Page() {
         rows={rows.map(row => [
           <Link
             key={row.id}
-            className="text-[#00c8ff]"
+            className="text-blue-600"
             href={`/customers/${row.id}`}
           >
             {row.name}

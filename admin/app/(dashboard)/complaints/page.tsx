@@ -17,7 +17,7 @@ export default function Page() {
           <Link
             key={row.id}
             href={`/complaints/${row.id}`}
-            className="text-[#00c8ff]"
+            className="text-blue-600"
           >
             {row.ticketNumber}
           </Link>,

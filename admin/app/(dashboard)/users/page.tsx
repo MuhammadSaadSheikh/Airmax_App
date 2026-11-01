@@ -76,7 +76,7 @@ export default function Page() {
                 key={status}
                 disabled={action.busy}
                 onClick={() => changeStatus(user, status)}
-                className="font-bold text-[#00c8ff] disabled:opacity-40"
+                className="font-bold text-blue-600 disabled:opacity-40"
               >
                 {label}
               </button>
@@ -85,7 +85,7 @@ export default function Page() {
               <button
                 disabled={action.busy}
                 onClick={() => setProfileFor(user)}
-                className="font-bold text-[#00c8ff] disabled:opacity-40"
+                className="font-bold text-blue-600 disabled:opacity-40"
               >
                 Create customer profile
               </button>
@@ -115,7 +115,7 @@ export default function Page() {
           <button className={`${buttonClass} self-end`}>Search</button>
         </form>
         {action.error && (
-          <p role="alert" className="mb-5 text-rose-400">
+          <p role="alert" className="mb-5 text-rose-600">
             {action.error}
           </p>
         )}
@@ -179,7 +179,7 @@ export default function Page() {
             <button
               type="button"
               onClick={() => setProfileFor(undefined)}
-              className="font-bold text-[#8da2c8]"
+              className="font-bold text-slate-500"
             >
               Cancel
             </button>

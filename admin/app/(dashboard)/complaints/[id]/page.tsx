@@ -106,7 +106,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
               <input name="reason" maxLength={1000} className={fieldClass} />
             </label>
             {error && (
-              <p role="alert" className="text-rose-400">
+              <p role="alert" className="text-rose-600">
                 {error}
               </p>
             )}
@@ -147,7 +147,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
               />
             </label>
             {(assignment.error || technicians.error) && (
-              <p role="alert" className="text-rose-400">
+              <p role="alert" className="text-rose-600">
                 {assignment.error || technicians.error}
               </p>
             )}

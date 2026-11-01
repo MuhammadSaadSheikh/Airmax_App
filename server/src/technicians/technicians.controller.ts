@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -14,7 +15,11 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
 import { WorkOrdersService } from '../work-orders/work-orders.service';
-import { UpdateTechnicianStatusDto } from './dto/technician.dto';
+import {
+  CreateTechnicianDto,
+  UpdateTechnicianDto,
+  UpdateTechnicianStatusDto,
+} from './dto/technician.dto';
 import { TechniciansService } from './technicians.service';
 import { Audited } from '../common/audit/audit';
 
@@ -35,6 +40,27 @@ export class TechniciansController {
   @Get()
   list() {
     return this.technicians.listTechnicians();
+  }
+
+  // Declared before ':id' so the path is not parsed as a technician id.
+  @Get('service-areas')
+  listServiceAreas() {
+    return this.technicians.listServiceAreas();
+  }
+
+  @Post()
+  @Audited('TECHNICIAN_CREATED', 'TECHNICIAN')
+  create(@Body() input: CreateTechnicianDto) {
+    return this.technicians.createTechnician(input);
+  }
+
+  @Patch(':id')
+  @Audited('TECHNICIAN_UPDATED', 'TECHNICIAN')
+  update(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() input: UpdateTechnicianDto,
+  ) {
+    return this.technicians.updateTechnician(id, input);
   }
 
   @Get(':id')
