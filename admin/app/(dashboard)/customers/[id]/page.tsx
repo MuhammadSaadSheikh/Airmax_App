@@ -3,9 +3,15 @@ import { use, useState } from 'react';
 import { ResourcePage } from '@/components/resource-page';
 import { buttonClass, fieldClass } from '@/components/data-controls';
 import { api } from '@/lib/api';
+import { formatDate } from '@/lib/format';
 import { newIdempotencyKey, useAction } from '@/lib/use-action';
 import { useApi } from '@/lib/use-api';
-import type { Customer, CustomerSubscription, Invoice } from '@/lib/models';
+import type {
+  Customer,
+  CustomerSubscription,
+  Invoice,
+  Package,
+} from '@/lib/models';
 
 const PAYMENT_METHODS = ['CASH', 'BANK_TRANSFER', 'JAZZCASH', 'EASYPAISA'];
 const dayToIso = (value: FormDataEntryValue | null) =>
@@ -18,6 +24,26 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
     `/customers/${id}/subscriptions`,
   );
   const invoices = useApi<Invoice[]>(`/customers/${id}/invoices`);
+  const packages = useApi<Package[]>('/admin/packages?limit=100');
+
+  // A new subscription starts PENDING and activates on first payment (or
+  // when an administrator activates it on the Subscriptions page).
+  async function assignPackage(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    await action.run(
+      () =>
+        api('/subscriptions', {
+          method: 'POST',
+          body: JSON.stringify({
+            customerId: id,
+            packageId: form.get('packageId'),
+            startsAt: dayToIso(form.get('startsAt')),
+          }),
+        }),
+      subscriptions.reload,
+    );
+  }
   const action = useAction();
   const [paying, setPaying] = useState<Invoice>();
   // One key per payment form, so a retried submit cannot record twice.
@@ -146,8 +172,8 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
           rows={(subscriptions.data ?? []).map(row => [
             row.package.name,
             row.status,
-            row.startsAt,
-            row.endsAt ?? '—',
+            formatDate(row.startsAt),
+            formatDate(row.endsAt),
           ])}
           {...subscriptions}
           retry={subscriptions.reload}
@@ -161,7 +187,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
           rows={(invoices.data ?? []).map(row => [
             row.invoiceNumber,
             `Rs. ${row.amount}`,
-            String(row.dueDate).slice(0, 10),
+            formatDate(row.dueDate),
             row.status,
             <div key={row.id} className="flex flex-wrap gap-3">
               {row.status === 'GENERATED' && (
@@ -240,6 +266,43 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
               Cancel
             </button>
           </div>
+        </form>
+      )}
+      {!(subscriptions.data ?? []).some(row =>
+        ['PENDING', 'ACTIVE', 'SUSPENDED'].includes(row.status),
+      ) && (
+        <form className="panel mt-6 space-y-4 p-6" onSubmit={assignPackage}>
+          <h2 className="font-bold">Assign package</h2>
+          <label className="block">
+            Package
+            <select
+              id="assign-package"
+              name="packageId"
+              required
+              className={fieldClass}
+            >
+              {(packages.data ?? [])
+                .filter(item => item.status === 'ACTIVE')
+                .map(item => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} · {item.speedMbps} Mbps · Rs. {item.price}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label className="block">
+            Service start date
+            <input
+              id="assign-start"
+              name="startsAt"
+              type="date"
+              required
+              className={fieldClass}
+            />
+          </label>
+          <button disabled={action.busy} className={buttonClass}>
+            {action.busy ? 'Assigning…' : 'Assign package'}
+          </button>
         </form>
       )}
       {(subscriptions.data ?? []).length > 0 && (

@@ -260,6 +260,7 @@ function webhookFixture() {
   };
   const tx = {
     $queryRaw: async () => [],
+    $executeRaw: async () => 1,
     externalWebhookEvent: {
       findUnique: async ({ where }) => state.receipts.get(where.id),
       create: async ({ data }) => state.receipts.set(data.id, data),

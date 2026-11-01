@@ -43,7 +43,7 @@ export class SubscriptionsRepository {
     data: Prisma.SubscriptionCreateInput,
   ) {
     return this.prisma.$transaction(async transaction => {
-      await transaction.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${customerId}, 0))`;
+      await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${customerId}, 0))`;
       const packages = await transaction.$queryRaw<
         Array<{ status: PackageStatus; updatedAt: Date }>
       >`SELECT "status", "updatedAt" FROM "Package" WHERE "id" = ${packageId}::uuid FOR SHARE`;

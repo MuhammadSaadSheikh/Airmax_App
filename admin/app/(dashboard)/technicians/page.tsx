@@ -88,6 +88,8 @@ export default function Page() {
       () => {
         setEditing(null);
         state.reload();
+        // Area technician counts change when a technician moves area.
+        areas.reload();
       },
     );
   }

@@ -10,3 +10,18 @@ export function formatDate(value: string | null | undefined) {
         year: 'numeric',
       });
 }
+
+/** '2026-11-01T14:18:22Z' → '1 Nov 2026, 19:18' in the viewer's time zone. */
+export function formatDateTime(value: string | null | undefined) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+}

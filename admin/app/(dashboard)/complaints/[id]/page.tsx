@@ -6,6 +6,13 @@ import { useApi } from '@/lib/use-api';
 import { api } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
 import type { ComplaintDetail, Technician } from '@/lib/models';
+// The detail response carries assignments, not a flat technician field.
+function currentTechnician(complaint: ComplaintDetail) {
+  return complaint.assignments.find(item =>
+    ['ASSIGNED', 'ACCEPTED', 'ACTIVE'].includes(item.status),
+  )?.technician?.name;
+}
+
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const state = useApi<ComplaintDetail>(`/admin/complaints/${id}`);
@@ -117,7 +124,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
           <form className="panel mt-6 space-y-4 p-6" onSubmit={assign}>
             <h2 className="font-bold">Assign technician</h2>
             <p className="muted text-sm">
-              Currently: {state.data.technician?.name ?? 'Unassigned'}
+              Currently: {currentTechnician(state.data) ?? 'Unassigned'}
             </p>
             <label className="block">
               Technician
@@ -163,7 +170,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
             {state.data.workOrders.length ? (
               state.data.workOrders.map(order => (
                 <p key={order.id} className="mt-3">
-                  {order.id}: {order.status}
+                  {order.number}: {order.status}
                 </p>
               ))
             ) : (

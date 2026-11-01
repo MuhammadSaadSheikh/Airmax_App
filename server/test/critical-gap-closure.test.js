@@ -501,7 +501,7 @@ test('bootstrap input requires a name, E.164 phone and a 12+ character password'
 function bootstrapPrisma(adminCount) {
   const writes = { users: [], audits: [], locks: 0 };
   const tx = {
-    $queryRaw: async () => {
+    $executeRaw: async () => {
       writes.locks += 1;
       return [];
     },

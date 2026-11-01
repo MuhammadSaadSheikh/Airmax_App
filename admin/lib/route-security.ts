@@ -9,7 +9,7 @@ const routes: Record<string, RegExp> = {
     `^/(reports/foundation|users|technicians|technicians/(service-areas|work-orders)|admin/(customers|packages|subscriptions|payments|complaints|audit)|admin/(customers|complaints)/${id}|customers/${id}/(subscriptions|invoices))$`,
   ),
   POST: new RegExp(
-    `^/(admin/packages|admin/billing/run|customers|invoices|payments|technicians|technicians/service-areas|payments/${id}/confirm|integrations/payments/${id}/refund|complaints/${id}/assign-technician)$`,
+    `^/(admin/packages|admin/billing/run|customers|invoices|payments|subscriptions|technicians|technicians/service-areas|payments/${id}/confirm|integrations/payments/${id}/refund|complaints/${id}/assign-technician)$`,
   ),
   PATCH: new RegExp(
     `^/(admin/(packages/${id}|complaints/${id}/status)|packages/${id}/(activate|deactivate)|subscriptions/${id}/(activate|cancel|package)|payments/${id}/refund|technicians/${id}(/status)?|technicians/service-areas/${id}|work-orders/${id}/(accept|start|complete|cancel)|users/${id}/status|customers/${id}/status|invoices/${id}/(status|cancel))$`,

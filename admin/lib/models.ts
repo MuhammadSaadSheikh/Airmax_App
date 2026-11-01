@@ -53,7 +53,11 @@ export type Complaint = {
 };
 export type ComplaintDetail = Complaint & {
   description: string;
-  workOrders: { id: string; status: string }[];
+  assignments: {
+    status: string;
+    technician: { id: string; name: string } | null;
+  }[];
+  workOrders: { id: string; number: string; status: string }[];
 };
 export type Audit = {
   id: string;

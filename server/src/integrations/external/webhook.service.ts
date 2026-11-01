@@ -75,7 +75,7 @@ export class WebhookService {
   private async apply(event: PaymentEvent) {
     return this.prisma.$transaction(async tx => {
       // Transaction-scoped lock serializes duplicate events across all API replicas.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${event.id}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${event.id}))`;
       if (await tx.externalWebhookEvent.findUnique({ where: { id: event.id } }))
         return { outcome: 'duplicate', customerId: null };
       const ref = await tx.payment.findUnique({

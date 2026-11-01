@@ -32,7 +32,7 @@ async function bootstrapAdmin(prisma, input) {
   const passwordHash = await hash(input.password, 12);
   return prisma.$transaction(async transaction => {
     // Serialize concurrent bootstrap runs so two admins cannot both be created.
-    await transaction.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('airmax:bootstrap-admin'))`;
+    await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('airmax:bootstrap-admin'))`;
     const admins = await transaction.user.count({
       where: { role: Role.ADMIN },
     });

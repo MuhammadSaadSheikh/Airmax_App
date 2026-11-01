@@ -9,6 +9,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { invoiceInclude } from '../invoices/dto/invoice.dto';
 import { reopenInvoiceAfterRefund } from '../invoices/invoice-refund';
+import { activateSubscriptionAfterPayment } from '../subscriptions/subscription-activation';
 import { paymentInclude } from './dto/payment.dto';
 
 @Injectable()
@@ -216,6 +217,12 @@ export class PaymentsRepository {
             },
           },
         });
+        await activateSubscriptionAfterPayment(transaction, {
+          invoiceId: paymentReference.invoiceId,
+          paymentId: input.id,
+          actorId: input.actorId,
+          event: 'PAYMENT_CONFIRMED_ACTIVATED',
+        });
       }
       return {
         kind: 'confirmed' as const,
@@ -321,6 +328,12 @@ export class PaymentsRepository {
               },
             },
           },
+        });
+        await activateSubscriptionAfterPayment(transaction, {
+          invoiceId: input.invoiceId,
+          paymentId: payment.id,
+          actorId: input.actorId,
+          event: 'PAYMENT_RECORDED_ACTIVATED',
         });
       }
       return { kind: 'created' as const, payment };
