@@ -5,8 +5,10 @@ import {
 } from '@nestjs/common';
 import { Prisma, TechnicianStatus } from '@prisma/client';
 import {
+  CreateServiceAreaDto,
   CreateTechnicianDto,
   TechnicianResponseDto,
+  UpdateServiceAreaDto,
   UpdateTechnicianDto,
 } from './dto/technician.dto';
 import { TechniciansRepository } from './technicians.repository';
@@ -21,8 +23,45 @@ export class TechniciansService {
     );
   }
 
-  listServiceAreas() {
-    return this.technicians.findServiceAreas();
+  async listServiceAreas() {
+    return (await this.technicians.findServiceAreas()).map(
+      ({ _count, ...area }) => ({
+        ...area,
+        technicianCount: _count.technicians,
+      }),
+    );
+  }
+
+  async createServiceArea(input: CreateServiceAreaDto) {
+    try {
+      const { _count, ...area } =
+        await this.technicians.createServiceArea(input);
+      return { ...area, technicianCount: _count.technicians };
+    } catch (error) {
+      this.rethrowAreaConflict(error);
+    }
+  }
+
+  async updateServiceArea(id: string, input: UpdateServiceAreaDto) {
+    try {
+      const { _count, ...area } = await this.technicians.updateServiceArea(
+        id,
+        input,
+      );
+      return { ...area, technicianCount: _count.technicians };
+    } catch (error) {
+      this.rethrowAreaConflict(error);
+    }
+  }
+
+  private rethrowAreaConflict(error: unknown): never {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002')
+        throw new ConflictException('This service area already exists');
+      if (error.code === 'P2025')
+        throw new NotFoundException('Service area not found');
+    }
+    throw error;
   }
 
   async createTechnician(input: CreateTechnicianDto) {

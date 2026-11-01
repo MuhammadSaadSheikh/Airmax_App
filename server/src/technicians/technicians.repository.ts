@@ -7,6 +7,14 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { technicianInclude } from './dto/technician.dto';
 
+const serviceAreaSelect = {
+  id: true,
+  city: true,
+  name: true,
+  active: true,
+  _count: { select: { technicians: true } },
+} satisfies Prisma.ServiceAreaSelect;
+
 @Injectable()
 export class TechniciansRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -23,9 +31,18 @@ export class TechniciansRepository {
   }
   findServiceAreas() {
     return this.prisma.serviceArea.findMany({
-      where: { active: true },
-      select: { id: true, city: true, name: true },
-      orderBy: [{ city: 'asc' }, { name: 'asc' }],
+      select: serviceAreaSelect,
+      orderBy: [{ active: 'desc' }, { city: 'asc' }, { name: 'asc' }],
+    });
+  }
+  createServiceArea(data: Prisma.ServiceAreaCreateInput) {
+    return this.prisma.serviceArea.create({ data, select: serviceAreaSelect });
+  }
+  updateServiceArea(id: string, data: Prisma.ServiceAreaUpdateInput) {
+    return this.prisma.serviceArea.update({
+      where: { id },
+      data,
+      select: serviceAreaSelect,
     });
   }
   findById(id: string) {

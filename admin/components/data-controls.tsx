@@ -9,6 +9,8 @@ export function useCursor() {
         ? () => setCursors(values => values.slice(0, -1))
         : undefined,
     next: (cursor: string) => setCursors(values => [...values, cursor]),
+    /** Back to the first page, e.g. when the search term changes. */
+    reset: () => setCursors(['']),
   };
 }
 export function Pagination({

@@ -18,6 +18,43 @@ export default function Page() {
   const areas = useApi<ServiceArea[]>('/technicians/service-areas');
   const action = useAction();
   const [editing, setEditing] = useState<Technician | 'new' | null>(null);
+  const [area, setArea] = useState<ServiceArea | 'new' | null>(null);
+
+  async function saveArea(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!area) return;
+    const form = new FormData(event.currentTarget);
+    const body = {
+      city: String(form.get('city')).trim(),
+      name: String(form.get('name')).trim(),
+    };
+    await action.run(
+      () =>
+        api(
+          area === 'new'
+            ? '/technicians/service-areas'
+            : `/technicians/service-areas/${area.id}`,
+          {
+            method: area === 'new' ? 'POST' : 'PATCH',
+            body: JSON.stringify(body),
+          },
+        ),
+      () => {
+        setArea(null);
+        areas.reload();
+      },
+    );
+  }
+
+  const toggleArea = (item: ServiceArea) =>
+    void action.run(
+      () =>
+        api(`/technicians/service-areas/${item.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ active: !item.active }),
+        }),
+      areas.reload,
+    );
 
   const changeStatus = (technician: Technician, status: string) =>
     void action.run(
@@ -154,11 +191,15 @@ export default function Page() {
               className={fieldClass}
             >
               <option value="">Unassigned</option>
-              {(areas.data ?? []).map(area => (
-                <option key={area.id} value={area.id}>
-                  {area.city} · {area.name}
-                </option>
-              ))}
+              {(areas.data ?? [])
+                .filter(
+                  item => item.active || item.id === current?.serviceAreaId,
+                )
+                .map(item => (
+                  <option key={item.id} value={item.id}>
+                    {item.city} · {item.name}
+                  </option>
+                ))}
             </select>
           </label>
           {action.error && (
@@ -173,6 +214,84 @@ export default function Page() {
             <button
               type="button"
               onClick={() => setEditing(null)}
+              className="font-bold text-slate-500"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      <div className="mt-10">
+        <ResourcePage
+          title="Service areas"
+          description="Coverage zones technicians are assigned to"
+          action="Add area"
+          onAction={() => setArea('new')}
+          columns={['City', 'Area', 'Technicians', 'Status', '']}
+          rows={(areas.data ?? []).map(item => [
+            item.city,
+            <button
+              key={item.id}
+              onClick={() => setArea(item)}
+              className={linkButtonClass}
+            >
+              {item.name}
+            </button>,
+            String(item.technicianCount),
+            item.active ? 'Active' : 'Inactive',
+            <button
+              key={`${item.id}-toggle`}
+              disabled={action.busy}
+              onClick={() => toggleArea(item)}
+              className={linkButtonClass}
+            >
+              {item.active ? 'Deactivate' : 'Activate'}
+            </button>,
+          ])}
+          {...areas}
+          retry={areas.reload}
+        />
+      </div>
+      {area && (
+        <form
+          key={area === 'new' ? 'new-area' : area.id}
+          onSubmit={saveArea}
+          className="panel mt-6 space-y-4 p-6"
+        >
+          <h2 className="font-bold">
+            {area === 'new' ? 'Add service area' : `Edit ${area.name}`}
+          </h2>
+          <label className="block">
+            City
+            <input
+              id="area-city"
+              name="city"
+              required
+              minLength={2}
+              maxLength={80}
+              defaultValue={area === 'new' ? '' : area.city}
+              className={fieldClass}
+            />
+          </label>
+          <label className="block">
+            Area name
+            <input
+              id="area-name"
+              name="name"
+              required
+              minLength={2}
+              maxLength={80}
+              defaultValue={area === 'new' ? '' : area.name}
+              className={fieldClass}
+            />
+          </label>
+          <div className="flex gap-4">
+            <button disabled={action.busy} className={buttonClass}>
+              {action.busy ? 'Saving…' : 'Save'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setArea(null)}
               className="font-bold text-slate-500"
             >
               Cancel

@@ -27,3 +27,10 @@ export class AdminAuditQueryDto extends CursorPageQueryDto {
   @Matches(AUDIT_NAME)
   action?: string;
 }
+
+export class AdminCustomerQueryDto extends CursorPageQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+}

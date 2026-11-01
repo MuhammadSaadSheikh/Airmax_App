@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsOptional,
   IsPhoneNumber,
   IsString,
@@ -58,4 +59,15 @@ export class UpdateTechnicianDto {
   @IsOptional() @IsString() @MinLength(2) @MaxLength(100) name?: string;
   @IsOptional() @IsPhoneNumber() @MaxLength(32) phone?: string;
   @IsOptional() @IsUUID('4') serviceAreaId?: string;
+}
+
+export class CreateServiceAreaDto {
+  @IsString() @MinLength(2) @MaxLength(80) city!: string;
+  @IsString() @MinLength(2) @MaxLength(80) name!: string;
+}
+
+export class UpdateServiceAreaDto {
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(80) city?: string;
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(80) name?: string;
+  @IsOptional() @IsBoolean() active?: boolean;
 }

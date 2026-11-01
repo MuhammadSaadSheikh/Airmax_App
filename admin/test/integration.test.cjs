@@ -198,7 +198,7 @@ test('cursor metadata survives proxy and mutations send only intended body', asy
     200,
   );
   assert.equal(
-    (await proxy('GET', '/admin/customers?search=unsupported')).status,
+    (await proxy('GET', '/admin/payments?search=unsupported')).status,
     400,
   );
 });

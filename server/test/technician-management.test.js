@@ -75,7 +75,11 @@ test('create validates input and maps duplicates to a conflict', async () => {
   assert.equal(technician.name, 'Ali Ahmed');
   assert.equal(created.length, 1);
   await assert.rejects(
-    service.createTechnician({ employeeNumber: 'DUP', name: 'X Y', phone: '+923001234568' }),
+    service.createTechnician({
+      employeeNumber: 'DUP',
+      name: 'X Y',
+      phone: '+923001234568',
+    }),
     ConflictException,
   );
 });
@@ -97,4 +101,60 @@ test('update edits an existing technician and rejects unknown ones or areas', as
     service.updateTechnician('t-1', { serviceAreaId: 'missing' }),
     NotFoundException,
   );
+});
+
+test('service areas list with technician counts and reject duplicates', async () => {
+  const service = new TechniciansService({
+    findServiceAreas: async () => [
+      {
+        id: 'a1',
+        city: 'Karachi',
+        name: 'East',
+        active: true,
+        _count: { technicians: 2 },
+      },
+    ],
+    createServiceArea: async data => {
+      if (data.name === 'East') throw prismaError('P2002');
+      return { id: 'a2', ...data, active: true, _count: { technicians: 0 } };
+    },
+    updateServiceArea: async () => {
+      throw prismaError('P2025');
+    },
+  });
+  assert.deepEqual(await service.listServiceAreas(), [
+    {
+      id: 'a1',
+      city: 'Karachi',
+      name: 'East',
+      active: true,
+      technicianCount: 2,
+    },
+  ]);
+  assert.equal(
+    (await service.createServiceArea({ city: 'Lahore', name: 'Gulberg' }))
+      .technicianCount,
+    0,
+  );
+  await assert.rejects(
+    service.createServiceArea({ city: 'Karachi', name: 'East' }),
+    ConflictException,
+  );
+  await assert.rejects(
+    service.updateServiceArea('missing', { active: false }),
+    NotFoundException,
+  );
+});
+
+test('admin customer list passes the search term to the repository', async () => {
+  const { AdminService } = require('../dist/admin/admin.service.js');
+  const calls = [];
+  const service = new AdminService(
+    { findCustomers: async (page, search) => (calls.push(search), []) },
+    {},
+    {},
+  );
+  await service.listCustomers({ search: 'AMX-10' });
+  await service.listCustomers({});
+  assert.deepEqual(calls, ['AMX-10', undefined]);
 });

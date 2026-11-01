@@ -25,9 +25,20 @@ function cursor(id?: string): { cursor?: { id: string }; skip?: number } {
 export class AdminRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findCustomers(page: PageRequest) {
+  findCustomers(page: PageRequest, search?: string) {
+    const term = search?.trim();
     return this.prisma.customer.findMany({
       ...cursor(page.cursorId),
+      where: term
+        ? {
+            OR: [
+              { name: { contains: term, mode: 'insensitive' } },
+              { accountNumber: { contains: term, mode: 'insensitive' } },
+              { connectionId: { contains: term, mode: 'insensitive' } },
+              { user: { phone: { contains: term } } },
+            ],
+          }
+        : undefined,
       take: page.take,
       orderBy: { id: 'asc' },
       select: adminCustomerSelect,

@@ -68,7 +68,7 @@ test('customer loading, failure, empty and populated states use the existing tab
   const html = render(CustomerPage);
   assert.match(html, /Live Customer/);
   assert.match(html, /\/customers\/customer-id/);
-  assert.match(html, /Search this page/);
+  assert.match(html, /Search name, account, connection or phone/);
   assert.equal(state.requested, '/admin/customers?limit=25');
 });
 test('complaint and payment rows consume their actual summary DTO fields', () => {

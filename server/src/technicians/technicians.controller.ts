@@ -16,7 +16,9 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
 import { WorkOrdersService } from '../work-orders/work-orders.service';
 import {
+  CreateServiceAreaDto,
   CreateTechnicianDto,
+  UpdateServiceAreaDto,
   UpdateTechnicianDto,
   UpdateTechnicianStatusDto,
 } from './dto/technician.dto';
@@ -46,6 +48,21 @@ export class TechniciansController {
   @Get('service-areas')
   listServiceAreas() {
     return this.technicians.listServiceAreas();
+  }
+
+  @Post('service-areas')
+  @Audited('SERVICE_AREA_CREATED', 'SERVICE_AREA')
+  createServiceArea(@Body() input: CreateServiceAreaDto) {
+    return this.technicians.createServiceArea(input);
+  }
+
+  @Patch('service-areas/:id')
+  @Audited('SERVICE_AREA_UPDATED', 'SERVICE_AREA')
+  updateServiceArea(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() input: UpdateServiceAreaDto,
+  ) {
+    return this.technicians.updateServiceArea(id, input);
   }
 
   @Post()

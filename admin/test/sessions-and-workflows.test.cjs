@@ -115,6 +115,10 @@ test('the proxy allows the new admin workflows and nothing broader', () => {
     ['PATCH', `/subscriptions/${id}/package`],
     ['PATCH', `/payments/${id}/refund`],
     ['POST', `/integrations/payments/${id}/refund`],
+    ['GET', '/technicians/work-orders'],
+    ['POST', '/technicians/service-areas'],
+    ['PATCH', `/technicians/service-areas/${id}`],
+    ['PATCH', `/work-orders/${id}/complete`],
   ])
     assert.equal(allowedRoute(method, path), true, `${method} ${path}`);
   for (const [method, path] of [
@@ -128,6 +132,11 @@ test('the proxy allows the new admin workflows and nothing broader', () => {
     assert.equal(allowedRoute(method, path), false, `${method} ${path}`);
   assert.deepEqual(allowedQueryKeys('GET', '/users'), ['search']);
   assert.deepEqual(allowedQueryKeys('GET', '/admin/customers'), [
+    'cursor',
+    'limit',
+    'search',
+  ]);
+  assert.deepEqual(allowedQueryKeys('GET', '/admin/payments'), [
     'cursor',
     'limit',
   ]);

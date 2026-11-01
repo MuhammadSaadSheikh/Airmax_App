@@ -14,7 +14,10 @@ import {
 } from '../packages/dto/package.dto';
 import { PackagesService } from '../packages/packages.service';
 import { AdminRepository } from './admin.repository';
-import type { AdminAuditQueryDto } from './dto/admin-audit-query.dto';
+import type {
+  AdminAuditQueryDto,
+  AdminCustomerQueryDto,
+} from './dto/admin-audit-query.dto';
 import {
   AdminAuditResponseDto,
   AdminComplaintResponseDto,
@@ -32,9 +35,9 @@ export class AdminService {
     private readonly complaints: ComplaintsService,
   ) {}
 
-  async listCustomers(query: CursorPageQueryDto) {
+  async listCustomers(query: AdminCustomerQueryDto) {
     const page = this.page(query);
-    const rows = await this.repository.findCustomers(page);
+    const rows = await this.repository.findCustomers(page, query.search);
     return this.mapPage(rows, page.take - 1, AdminCustomerResponseDto);
   }
 

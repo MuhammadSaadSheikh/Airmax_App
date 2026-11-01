@@ -25,7 +25,10 @@ import {
   UpdatePackageDto,
 } from '../packages/dto/package.dto';
 import { AdminService } from './admin.service';
-import { AdminAuditQueryDto } from './dto/admin-audit-query.dto';
+import {
+  AdminAuditQueryDto,
+  AdminCustomerQueryDto,
+} from './dto/admin-audit-query.dto';
 import { Audited } from '../common/audit/audit';
 import {
   complaintUpdated,
@@ -39,7 +42,7 @@ export class AdminController {
   constructor(private readonly admin: AdminService) {}
 
   @Get('customers')
-  listCustomers(@Query() query: CursorPageQueryDto) {
+  listCustomers(@Query() query: AdminCustomerQueryDto) {
     return this.admin.listCustomers(query);
   }
 
