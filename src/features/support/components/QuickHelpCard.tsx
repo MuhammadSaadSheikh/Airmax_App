@@ -34,7 +34,12 @@ export function QuickHelpCard({
 
 const styles = StyleSheet.create({
   wrapper: { flex: 1 },
-  card: { minHeight: 154, gap: spacing.sm, borderRadius: radius.xl },
+  card: {
+    minHeight: 154,
+    gap: spacing.sm,
+    marginRight: spacing.md,
+    borderRadius: radius.xl,
+  },
   title: { ...typography.label, color: colors.text },
   subtitle: { ...typography.small, color: colors.muted, flex: 1 },
   pressed: { opacity: animation.opacity.pressed },
