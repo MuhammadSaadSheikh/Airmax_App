@@ -73,6 +73,40 @@ export const complaintUpdated = (complaint: ComplaintResult) => ({
   },
 });
 
+type PaymentResult = {
+  id: string;
+  invoiceId: string;
+  customerId: string;
+  amount: string;
+  status: string;
+};
+
+// Office-recorded payments and refunds; Stripe events notify from the webhook.
+export const paymentChanged = (payment: PaymentResult) => {
+  const notice =
+    payment.status === 'SUCCESS'
+      ? {
+          title: 'Payment received',
+          message: `${amount(payment.amount)} was received and applied to your invoice.`,
+        }
+      : payment.status === 'REFUNDED'
+        ? {
+            title: 'Refund completed',
+            message: `${amount(payment.amount)} was refunded.`,
+          }
+        : null;
+  return notice
+    ? {
+        customerId: payment.customerId,
+        notice: {
+          kind: 'billing' as const,
+          ...notice,
+          data: { paymentId: payment.id, invoiceId: payment.invoiceId },
+        },
+      }
+    : null;
+};
+
 /** A notification failure never fails the change the customer is told about. */
 @Injectable()
 export class NotifyCustomerInterceptor implements NestInterceptor {

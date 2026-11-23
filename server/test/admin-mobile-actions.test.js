@@ -240,3 +240,26 @@ test('only an admin can suspend, and only an active subscription', async () => {
   // Billing automation only restores its own AUTOMATION_SUSPENDED event.
   assert.equal(history.metadata.event, 'SUSPENDED');
 });
+
+test('office payments and refunds notify the customer; failures do not', () => {
+  const {
+    paymentChanged,
+  } = require('../dist/notifications/notify-customer.js');
+  const payment = status => ({
+    id: 'p1',
+    invoiceId: 'i1',
+    customerId: 'c1',
+    amount: '2500',
+    status,
+  });
+  assert.equal(
+    paymentChanged(payment('SUCCESS')).notice.title,
+    'Payment received',
+  );
+  assert.equal(
+    paymentChanged(payment('REFUNDED')).notice.title,
+    'Refund completed',
+  );
+  assert.equal(paymentChanged(payment('FAILED')), null);
+  assert.equal(paymentChanged(payment('PENDING')), null);
+});
