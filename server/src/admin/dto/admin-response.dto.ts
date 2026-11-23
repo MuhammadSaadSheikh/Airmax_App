@@ -9,6 +9,7 @@ import {
   Role,
   SubscriptionStatus,
 } from '@prisma/client';
+import { DUPLICATE_PAYMENT_EVENT } from '../../integrations/external/duplicate-payment';
 
 const LIVE_SUBSCRIPTION_STATUSES: SubscriptionStatus[] = [
   SubscriptionStatus.PENDING,
@@ -190,6 +191,11 @@ export const adminPaymentSelect = {
   updatedAt: true,
   invoice: { select: { number: true } },
   customer: { select: { accountNumber: true, name: true } },
+  attempts: {
+    where: { metadata: { path: ['event'], equals: DUPLICATE_PAYMENT_EVENT } },
+    select: { id: true },
+    take: 1,
+  },
 } satisfies Prisma.PaymentSelect;
 
 export type AdminPaymentRecord = Prisma.PaymentGetPayload<{
@@ -208,6 +214,8 @@ export class AdminPaymentResponseDto {
   readonly externalReference: string | null;
   readonly processedAt: Date | null;
   readonly refundedAt: Date | null;
+  /** Charged after the invoice was already paid; refund it. */
+  readonly needsRefund: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -223,6 +231,8 @@ export class AdminPaymentResponseDto {
     this.externalReference = record.externalReference;
     this.processedAt = record.processedAt;
     this.refundedAt = record.refundedAt;
+    this.needsRefund =
+      record.status === PaymentStatus.SUCCESS && record.attempts.length > 0;
     this.createdAt = record.createdAt;
     this.updatedAt = record.updatedAt;
   }

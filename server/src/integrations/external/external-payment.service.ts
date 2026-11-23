@@ -128,6 +128,55 @@ export class ExternalPaymentService {
       merchantDisplayName: config.merchantDisplayName,
     };
   }
+  /**
+   * Called before the office records a payment for an invoice. An open card
+   * checkout is cancelled at Stripe first, so the customer cannot pay the
+   * same invoice twice. A card payment that is processing or has succeeded
+   * is never cancelled: the office payment is refused instead, and the
+   * webhook settles the invoice.
+   */
+  async releaseCheckout(invoiceId: string) {
+    const checkout = await this.prisma.payment.findFirst({
+      where: {
+        invoiceId,
+        status: PaymentStatus.PENDING,
+        method: CHECKOUT_PAYMENT_METHOD,
+      },
+      select: { id: true, externalReference: true },
+    });
+    if (!checkout) return;
+    if (checkout.externalReference) {
+      const { state } = await this.provider.cancelPayment(
+        checkout.externalReference,
+      );
+      if (state === 'SUCCESS')
+        throw new ConflictException(
+          'This invoice was just paid by card. Wait for the card payment to be confirmed instead of recording another payment.',
+        );
+      if (state !== 'FAILED')
+        throw new ConflictException(
+          'The customer is completing a card payment for this invoice. Try again in a few minutes.',
+        );
+    }
+    await this.prisma.$transaction(async tx => {
+      const changed = await tx.payment.updateMany({
+        where: { id: checkout.id, status: PaymentStatus.PENDING },
+        data: { status: PaymentStatus.FAILED, processedAt: new Date() },
+      });
+      if (changed.count !== 1) return;
+      await tx.paymentAttempt.create({
+        data: {
+          paymentId: checkout.id,
+          status: PaymentAttemptStatus.FAILED,
+          provider: 'stripe',
+          providerReference: checkout.externalReference,
+          failureReason: 'Cancelled because the office recorded a payment',
+          metadata: { event: 'CHECKOUT_SUPERSEDED' },
+        },
+      });
+    });
+  }
+
   async createPayment(paymentId: string) {
     const payment = await this.prisma.payment.findUnique({
       where: { id: paymentId },

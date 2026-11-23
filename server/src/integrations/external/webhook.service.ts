@@ -6,6 +6,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import { reopenInvoiceAfterRefund } from '../../invoices/invoice-refund';
+import {
+  DUPLICATE_PAYMENT_EVENT,
+  DUPLICATE_PAYMENT_REASON,
+} from './duplicate-payment';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ExternalConfig } from './external.config';
@@ -62,6 +66,13 @@ export class WebhookService {
     const result = applied.outcome;
     if (result === 'applied' && applied.customerId)
       await this.notifyCustomer(applied.customerId, state);
+    if (result === 'duplicate_payment' && applied.customerId)
+      await this.notifications.notifyCustomerSafely(applied.customerId, {
+        kind: 'billing',
+        title: 'Extra payment received',
+        message:
+          'Your invoice was already paid, so this card payment will be refunded.',
+      });
     this.logger.log(
       JSON.stringify({
         event: 'webhook.processed',
@@ -104,9 +115,30 @@ export class WebhookService {
         throw new BadRequestException('Payment amount or currency mismatch');
       let outcome = 'ignored';
       const next = event.payment.state;
-      if (payment.status === 'PENDING' && next === 'SUCCESS') {
-        if (!['PENDING', 'OVERDUE'].includes(payment.invoice.status))
-          throw new ConflictException('Invoice is no longer payable');
+      if (
+        payment.status === 'PENDING' &&
+        next === 'SUCCESS' &&
+        !['PENDING', 'OVERDUE'].includes(payment.invoice.status)
+      ) {
+        // The card was charged after the invoice was settled another way.
+        // Keep the money on record, leave the invoice alone and flag it for
+        // a refund; rejecting the event would only make Stripe retry it.
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: { status: 'SUCCESS', processedAt: new Date() },
+        });
+        await tx.paymentAttempt.create({
+          data: {
+            paymentId: payment.id,
+            provider: 'stripe',
+            providerReference: event.payment.reference,
+            status: 'SUCCESS',
+            failureReason: DUPLICATE_PAYMENT_REASON,
+            metadata: { event: DUPLICATE_PAYMENT_EVENT, eventId: event.id },
+          },
+        });
+        outcome = 'duplicate_payment';
+      } else if (payment.status === 'PENDING' && next === 'SUCCESS') {
         await tx.payment.update({
           where: { id: payment.id },
           data: { status: 'SUCCESS', processedAt: new Date() },

@@ -15,6 +15,7 @@ export class StripePaymentProvider implements PaymentProvider {
       this.stripe = new Stripe(config.get('PAYMENT_SECRET'), {
         timeout: 10000,
         maxNetworkRetries: 2,
+        ...config.stripeApiOverride(),
       });
   }
   private client() {
@@ -61,6 +62,15 @@ export class StripePaymentProvider implements PaymentProvider {
     return providerCall('stripe', async () =>
       this.map(await this.client().paymentIntents.retrieve(reference)),
     );
+  }
+  // Stripe refuses to cancel a processing or succeeded intent; the state
+  // read back afterwards tells the caller which one it was.
+  async cancelPayment(reference: string) {
+    try {
+      return this.map(await this.client().paymentIntents.cancel(reference));
+    } catch {
+      return this.verifyPayment(reference);
+    }
   }
   async refundPayment(reference: string, idempotencyKey: string) {
     await providerCall('stripe', () =>

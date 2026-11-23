@@ -127,6 +127,7 @@ type ServerPayment = {
   paymentMethod: string;
   status: 'SUCCESS' | 'FAILED' | 'PENDING' | 'REFUNDED';
   externalReference: string | null;
+  needsRefund?: boolean;
   attempts?: { failureReason: string | null }[];
   processedAt: string | null;
   createdAt: string;
@@ -277,9 +278,10 @@ function paymentDto(
     status: paymentStatus(payment.status),
     reference: payment.externalReference ?? payment.id.slice(0, 8),
     actorId: '',
-    failureReason:
-      payment.attempts?.find(attempt => attempt.failureReason)?.failureReason ??
-      null,
+    failureReason: payment.needsRefund
+      ? 'Paid twice: the invoice was already paid. Refund this payment.'
+      : (payment.attempts?.find(attempt => attempt.failureReason)
+          ?.failureReason ?? null),
     createdAt: payment.createdAt,
     processedAt: payment.processedAt,
   };

@@ -48,6 +48,8 @@ const actor = (overrides = {}) => ({
   ...overrides,
 });
 const admin = actor({ sub: otherUserId, role: Role.ADMIN });
+// No open card checkout: office payments and cancellations go straight through.
+const noCheckout = { releaseCheckout: async () => {} };
 
 function subscription(overrides = {}) {
   return {
@@ -319,7 +321,7 @@ test('invoice creation owns immutable customer/package snapshots', async () => {
 
 test('invoice lifecycle creates events and terminal records cannot change', async () => {
   const repository = new FakeInvoicesRepository({ invoices: [invoice()] });
-  const service = new InvoicesService(repository);
+  const service = new InvoicesService(repository, noCheckout);
   assert.equal(
     (
       await service.updateInvoiceStatus(
@@ -354,7 +356,7 @@ test('invoice lifecycle creates events and terminal records cannot change', asyn
 
 test('success payment records attempt, updates invoice, and is idempotent', async () => {
   const repository = new FakePaymentsRepository();
-  const service = new PaymentsService(repository);
+  const service = new PaymentsService(repository, noCheckout);
   const input = {
     invoiceId,
     amount: 2500,
@@ -467,7 +469,7 @@ test('invalid, terminal, and underpaid invoice payments are rejected', async () 
 
 test('refund preserves paid invoice and appends attempt history', async () => {
   const repository = new FakePaymentsRepository();
-  const service = new PaymentsService(repository);
+  const service = new PaymentsService(repository, noCheckout);
   const paid = await service.createPayment(
     {
       invoiceId,
@@ -492,6 +494,7 @@ test('refund preserves paid invoice and appends attempt history', async () => {
 test('billing access is owner/admin scoped and mutations are admin-only', async () => {
   const invoices = new InvoicesService(
     new FakeInvoicesRepository({ invoices: [invoice()] }),
+    noCheckout,
   );
   await assert.rejects(
     () => invoices.getInvoiceById(invoiceId, actor({ sub: otherUserId })),

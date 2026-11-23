@@ -5,6 +5,8 @@ const requirements: Record<string, Record<string, string[]>> = {
     stripe: ['PAYMENT_SECRET', 'PAYMENT_WEBHOOK_SECRET', 'PAYMENT_CURRENCY'],
   },
   OTP_PROVIDER: {
+    // Development only: codes are written to the API log, never sent.
+    console: [],
     twilio: [
       'OTP_API_KEY',
       'TWILIO_ACCOUNT_SID',
@@ -37,6 +39,11 @@ export class ExternalConfig {
           throw new Error(`${required} must be configured`);
       }
     }
+    const production = this.get('NODE_ENV') === 'production';
+    if (production && this.get('OTP_PROVIDER') === 'console')
+      throw new Error('OTP_PROVIDER=console is not allowed in production');
+    if (production && this.get('PAYMENT_API_BASE_URL'))
+      throw new Error('PAYMENT_API_BASE_URL is not allowed in production');
     // The publishable key ships to customer devices; a secret key here would leak.
     const publishableKey = this.get('PAYMENT_PUBLISHABLE_KEY');
     if (publishableKey && !/^pk_(test|live)_[A-Za-z0-9]+$/.test(publishableKey))
@@ -52,6 +59,25 @@ export class ExternalConfig {
       throw new Error(
         'PAYMENT_CURRENCY must be a supported two-decimal currency',
       );
+  }
+  /**
+   * Points the Stripe SDK at a local stand-in (development and tests only),
+   * e.g. PAYMENT_API_BASE_URL=http://localhost:12111.
+   */
+  stripeApiOverride():
+    | { host: string; port: number; protocol: 'http' | 'https' }
+    | Record<string, never> {
+    const value = this.get('PAYMENT_API_BASE_URL');
+    if (!value) return {};
+    const url = new URL(value);
+    if (!['localhost', '127.0.0.1'].includes(url.hostname))
+      throw new Error('PAYMENT_API_BASE_URL must point at localhost');
+    const protocol = url.protocol === 'https:' ? 'https' : 'http';
+    return {
+      host: url.hostname,
+      port: Number(url.port || (protocol === 'https' ? 443 : 80)),
+      protocol,
+    };
   }
   get(key: string): string {
     return this.config.get<string>(key)?.trim() || '';

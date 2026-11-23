@@ -41,6 +41,7 @@ export type Payment = {
   paymentMethod: string;
   status: string;
   processedAt: string | null;
+  needsRefund?: boolean;
 };
 export type Complaint = {
   id: string;

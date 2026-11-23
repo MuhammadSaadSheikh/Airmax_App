@@ -21,11 +21,15 @@ import {
   PaymentResponseDto,
   RefundPaymentDto,
 } from './dto/payment.dto';
+import { ExternalPaymentService } from '../integrations/external/external-payment.service';
 import { PaymentsRepository } from './payments.repository';
 
 @Injectable()
 export class PaymentsService {
-  constructor(private readonly payments: PaymentsRepository) {}
+  constructor(
+    private readonly payments: PaymentsRepository,
+    private readonly checkout: ExternalPaymentService,
+  ) {}
 
   async initiatePayment(
     input: InitiatePaymentDto,
@@ -153,6 +157,9 @@ export class PaymentsService {
         'Failed payment requires a safe failure reason',
       );
     }
+    // Close the customer's open card checkout first, or they could pay twice.
+    if (input.status === PaymentStatus.SUCCESS)
+      await this.checkout.releaseCheckout(invoice.id);
     try {
       const result = await this.payments.recordPayment({
         invoiceId: invoice.id,
@@ -171,6 +178,10 @@ export class PaymentsService {
         throw new NotFoundException('Invoice not found');
       if (result.kind === 'invoice_changed')
         throw new ConflictException('Invoice changed concurrently');
+      if (result.kind === 'checkout_active')
+        throw new ConflictException(
+          'The customer started a card payment for this invoice. Try again in a few minutes.',
+        );
       if (result.kind === 'idempotent')
         this.assertSameRequest(result.payment, input);
       return new PaymentResponseDto(result.payment);

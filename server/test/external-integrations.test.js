@@ -167,7 +167,9 @@ test('communication templates and SMS/email OTP delivery route through adapters'
   await assert.rejects(
     comms.send('sms', '+923001234567', 'payment_reminder', {}),
   );
-  const otp = new ExternalOtpDeliveryProvider(sms, email);
+  const otp = new ExternalOtpDeliveryProvider(sms, email, {
+    get: () => 'twilio',
+  });
   await otp.send('+923001234567', '123456');
   assert.equal(calls[1][2], true);
   await otp.sendEmail('a@example.com', '654321');

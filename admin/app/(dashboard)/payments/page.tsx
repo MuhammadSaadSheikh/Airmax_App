@@ -88,7 +88,13 @@ export default function Page() {
           row.customer.name,
           `Rs. ${row.amount}`,
           row.paymentMethod,
-          row.status,
+          row.needsRefund ? (
+            <span key={`${row.id}-status`} className="font-bold text-rose-600">
+              Paid twice · refund needed
+            </span>
+          ) : (
+            row.status
+          ),
           row.status === 'PENDING' && row.paymentMethod !== 'STRIPE_CARD' ? (
             <div key={row.id} className="flex gap-3">
               <button

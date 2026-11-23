@@ -22,6 +22,7 @@ import {
   InvoiceResponseDto,
   UpdateInvoiceStatusDto,
 } from './dto/invoice.dto';
+import { ExternalPaymentService } from '../integrations/external/external-payment.service';
 import { InvoicesRepository } from './invoices.repository';
 
 const TRANSITIONS: Record<InvoiceStatus, readonly InvoiceStatus[]> = {
@@ -34,7 +35,10 @@ const TRANSITIONS: Record<InvoiceStatus, readonly InvoiceStatus[]> = {
 
 @Injectable()
 export class InvoicesService {
-  constructor(private readonly invoices: InvoicesRepository) {}
+  constructor(
+    private readonly invoices: InvoicesRepository,
+    private readonly checkout: ExternalPaymentService,
+  ) {}
 
   async createInvoice(input: CreateInvoiceDto, actor: AuthUser) {
     this.assertAdmin(actor);
@@ -174,6 +178,9 @@ export class InvoicesService {
         `Invoice cannot transition from ${invoice.status} to ${status}`,
       );
     }
+    // A cancelled invoice must not be charged by a checkout left open.
+    if (status === InvoiceStatus.CANCELLED)
+      await this.checkout.releaseCheckout(id);
     const updated = await this.invoices.transitionStatus({
       id,
       expectedStatus: invoice.status,

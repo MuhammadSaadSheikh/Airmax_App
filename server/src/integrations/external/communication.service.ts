@@ -1,4 +1,9 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { ExternalConfig } from './external.config';
 import {
   EMAIL_PROVIDER,
@@ -63,11 +68,20 @@ export class TwilioSmsProvider implements SmsProvider {
 }
 @Injectable()
 export class ExternalOtpDeliveryProvider implements OtpDeliveryProvider {
+  private readonly logger = new Logger('DevelopmentOtp');
   constructor(
     private readonly sms: TwilioSmsProvider,
     @Inject(EMAIL_PROVIDER) private readonly email: EmailProvider,
+    private readonly config: ExternalConfig,
   ) {}
+  // ExternalConfig refuses OTP_PROVIDER=console in production.
+  private logged(to: string, code: string) {
+    if (this.config.get('OTP_PROVIDER') !== 'console') return false;
+    this.logger.warn(`OTP for ${to}: ${code}`);
+    return true;
+  }
   async send(phone: string, code: string) {
+    if (this.logged(phone, code)) return;
     await this.sms.deliver(
       phone,
       `Your AIRMAX verification code is ${code}. It expires in 5 minutes.`,
@@ -75,6 +89,7 @@ export class ExternalOtpDeliveryProvider implements OtpDeliveryProvider {
     );
   }
   async sendEmail(email: string, code: string) {
+    if (this.logged(email, code)) return;
     await this.email.send(
       email,
       'AIRMAX verification code',
