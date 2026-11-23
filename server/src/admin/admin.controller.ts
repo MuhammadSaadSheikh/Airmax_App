@@ -28,7 +28,12 @@ import { AdminService } from './admin.service';
 import {
   AdminAuditQueryDto,
   AdminCustomerQueryDto,
+  AdminInvoiceQueryDto,
 } from './dto/admin-audit-query.dto';
+import {
+  AdminCreateCustomerDto,
+  AdminUpdateCustomerDto,
+} from './dto/admin-customer.dto';
 import { Audited } from '../common/audit/audit';
 import {
   complaintUpdated,
@@ -44,6 +49,31 @@ export class AdminController {
   @Get('customers')
   listCustomers(@Query() query: AdminCustomerQueryDto) {
     return this.admin.listCustomers(query);
+  }
+
+  @Post('customers')
+  @Audited('CUSTOMER_CREATED', 'CUSTOMER')
+  createCustomer(@Body() input: AdminCreateCustomerDto) {
+    return this.admin.createCustomer(input);
+  }
+
+  @Patch('customers/:id')
+  @Audited('CUSTOMER_UPDATED', 'CUSTOMER')
+  updateCustomer(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() input: AdminUpdateCustomerDto,
+  ) {
+    return this.admin.updateCustomer(id, input);
+  }
+
+  @Get('invoices')
+  listInvoices(@Query() query: AdminInvoiceQueryDto) {
+    return this.admin.listInvoices(query);
+  }
+
+  @Get('billing/summary')
+  billingSummary() {
+    return this.admin.billingSummary();
   }
 
   @Get('customers/:id')

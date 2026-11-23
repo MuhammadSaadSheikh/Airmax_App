@@ -78,6 +78,7 @@ export type AdminStackParamList = {
   TechnicianReport: undefined;
   AuditTrail: undefined;
   CustomerDetail: { id: string };
+  CustomerCreate: undefined;
   CustomerEdit: { id: string };
   CustomerPackageChange: { id: string };
   PackageDetail: { id: string };

@@ -1,4 +1,5 @@
 import { environment } from '@/config/environment';
+import { liveAdmin } from './admin.live';
 import { mockDelay } from './client';
 import { mapBillingSummary, mapInvoice, mapPayment } from './billing.mapper';
 import { mockBillingRepository } from './billing.mock.repository';
@@ -9,14 +10,6 @@ import type {
   MarkInvoicePaidInput,
   RecordPaymentInput,
 } from './billing.models';
-
-function assertMockMode() {
-  if (!environment.useMockApi) {
-    throw new Error(
-      'Admin billing management is unavailable outside mock mode',
-    );
-  }
-}
 
 function mapRepositoryInvoice(id: string): AdminInvoice {
   const invoice = mockBillingRepository.getInvoiceById(id);
@@ -29,7 +22,7 @@ function mapRepositoryInvoice(id: string): AdminInvoice {
 
 export const adminBillingService = {
   async getInvoices(): Promise<AdminInvoice[]> {
-    assertMockMode();
+    if (!environment.useMockApi) return liveAdmin.listInvoices();
     await mockDelay();
     return mockBillingRepository
       .listInvoices()
@@ -42,13 +35,13 @@ export const adminBillingService = {
   },
 
   async getInvoiceById(id: string): Promise<AdminInvoice> {
-    assertMockMode();
+    if (!environment.useMockApi) return liveAdmin.getInvoice(id);
     await mockDelay();
     return mapRepositoryInvoice(id);
   },
 
   async getCustomerInvoices(customerId: string): Promise<AdminInvoice[]> {
-    assertMockMode();
+    if (!environment.useMockApi) return liveAdmin.customerInvoices(customerId);
     await mockDelay();
     return mockBillingRepository
       .getCustomerInvoices(customerId)
@@ -61,13 +54,13 @@ export const adminBillingService = {
   },
 
   async getPayments(): Promise<AdminPayment[]> {
-    assertMockMode();
+    if (!environment.useMockApi) return liveAdmin.listPayments();
     await mockDelay();
     return mockBillingRepository.listPayments().map(mapPayment);
   },
 
   async getPaymentById(id: string): Promise<AdminPayment> {
-    assertMockMode();
+    if (!environment.useMockApi) return liveAdmin.getPayment(id);
     await mockDelay();
     const payment = mockBillingRepository.getPaymentById(id);
     if (!payment) throw new Error('Payment not found');
@@ -75,7 +68,7 @@ export const adminBillingService = {
   },
 
   async recordPayment(input: RecordPaymentInput): Promise<AdminPayment> {
-    assertMockMode();
+    if (!environment.useMockApi) return liveAdmin.recordPayment(input);
     await mockDelay(500);
     return mapPayment(mockBillingRepository.recordPayment(input));
   },
@@ -83,7 +76,10 @@ export const adminBillingService = {
   async markInvoicePaid(
     input: string | MarkInvoicePaidInput,
   ): Promise<AdminInvoice> {
-    assertMockMode();
+    if (!environment.useMockApi)
+      return liveAdmin.markInvoicePaid(
+        typeof input === 'string' ? input : input.invoiceId,
+      );
     await mockDelay(500);
     const invoiceId = typeof input === 'string' ? input : input.invoiceId;
     mockBillingRepository.markInvoicePaid({ invoiceId });
@@ -91,14 +87,14 @@ export const adminBillingService = {
   },
 
   async cancelInvoice(id: string): Promise<AdminInvoice> {
-    assertMockMode();
+    if (!environment.useMockApi) return liveAdmin.cancelInvoice(id);
     await mockDelay(500);
     mockBillingRepository.cancelInvoice(id);
     return mapRepositoryInvoice(id);
   },
 
   async getBillingSummary(): Promise<AdminBillingSummary> {
-    assertMockMode();
+    if (!environment.useMockApi) return liveAdmin.billingSummary();
     await mockDelay();
     return mapBillingSummary(mockBillingRepository.getSummary());
   },

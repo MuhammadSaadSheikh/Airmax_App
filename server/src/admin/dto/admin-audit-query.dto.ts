@@ -1,4 +1,6 @@
+import { InvoiceStatus } from '@prisma/client';
 import {
+  IsEnum,
   IsOptional,
   IsString,
   IsUUID,
@@ -33,4 +35,10 @@ export class AdminCustomerQueryDto extends CursorPageQueryDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+}
+
+export class AdminInvoiceQueryDto extends CursorPageQueryDto {
+  @IsOptional()
+  @IsEnum(InvoiceStatus)
+  status?: InvoiceStatus;
 }

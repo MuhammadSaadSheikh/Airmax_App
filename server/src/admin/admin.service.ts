@@ -1,4 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InvoiceStatus, Prisma } from '@prisma/client';
+import { hash } from 'bcryptjs';
+import { randomBytes } from 'node:crypto';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import {
   buildCursorPage,
@@ -17,11 +24,17 @@ import { AdminRepository } from './admin.repository';
 import type {
   AdminAuditQueryDto,
   AdminCustomerQueryDto,
+  AdminInvoiceQueryDto,
 } from './dto/admin-audit-query.dto';
+import type {
+  AdminCreateCustomerDto,
+  AdminUpdateCustomerDto,
+} from './dto/admin-customer.dto';
 import {
   AdminAuditResponseDto,
   AdminComplaintResponseDto,
   AdminCustomerResponseDto,
+  AdminInvoiceResponseDto,
   AdminPackageResponseDto,
   AdminPaymentResponseDto,
   AdminSubscriptionResponseDto,
@@ -45,6 +58,45 @@ export class AdminService {
     const customer = await this.repository.findCustomer(id);
     if (!customer) throw new NotFoundException('Customer not found');
     return new AdminCustomerResponseDto(customer);
+  }
+
+  async createCustomer(input: AdminCreateCustomerDto) {
+    // Unusable random password: the customer signs in with a phone OTP.
+    const passwordHash = await hash(randomBytes(32).toString('hex'), 12);
+    try {
+      return new AdminCustomerResponseDto(
+        await this.repository.createCustomer({
+          ...input,
+          passwordHash,
+          accountNumber: `AMX-${randomBytes(4).toString('hex').toUpperCase()}`,
+        }),
+      );
+    } catch (error) {
+      this.rethrowCustomerConflict(error);
+    }
+  }
+
+  async updateCustomer(id: string, input: AdminUpdateCustomerDto) {
+    try {
+      return new AdminCustomerResponseDto(
+        await this.repository.updateCustomer(id, input),
+      );
+    } catch (error) {
+      this.rethrowCustomerConflict(error);
+    }
+  }
+
+  async listInvoices(query: AdminInvoiceQueryDto) {
+    const page = this.page(query);
+    const rows = await this.repository.findInvoices(
+      page,
+      query.status as InvoiceStatus | undefined,
+    );
+    return this.mapPage(rows, page.take - 1, AdminInvoiceResponseDto);
+  }
+
+  billingSummary() {
+    return this.repository.billingSummary();
   }
 
   async listPackages(query: CursorPageQueryDto) {
@@ -114,6 +166,18 @@ export class AdminService {
       { entityType, entityId },
     );
     return rows.map(row => new AdminAuditResponseDto(row));
+  }
+
+  private rethrowCustomerConflict(error: unknown): never {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002')
+        throw new ConflictException(
+          'Phone, email, CNIC or connection ID is already in use',
+        );
+      if (error.code === 'P2025')
+        throw new NotFoundException('Customer not found');
+    }
+    throw error;
   }
 
   private page(query: CursorPageQueryDto) {

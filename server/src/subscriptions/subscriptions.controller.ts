@@ -66,6 +66,15 @@ export class SubscriptionsController {
   ) {
     return this.subscriptions.activateSubscription(id, actor);
   }
+  @Patch(':id/suspend')
+  @Roles(Role.ADMIN)
+  @Audited('SUBSCRIPTION_SUSPENDED', 'SUBSCRIPTION')
+  suspend(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @CurrentUser() actor: AuthUser,
+  ) {
+    return this.subscriptions.suspendSubscription(id, actor);
+  }
 }
 
 @Controller('customers')

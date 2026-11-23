@@ -19,7 +19,8 @@ function productionStatus(
 function productionAttemptStatus(
   status: LegacyPaymentDto['status'],
 ): PaymentAttemptStatusDto {
-  return status === 'SUCCESSFUL' ? 'SUCCESS' : status;
+  // A refund is recorded as a successful attempt on the original payment.
+  return status === 'SUCCESSFUL' || status === 'REFUNDED' ? 'SUCCESS' : status;
 }
 
 function productionDto(payment: LegacyPaymentDto): PaymentDto {

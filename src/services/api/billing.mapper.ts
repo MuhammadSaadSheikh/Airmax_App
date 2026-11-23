@@ -43,6 +43,8 @@ export function mapPaymentStatus(status: ApiPaymentStatus): PaymentStatus {
       return 'pending';
     case 'FAILED':
       return 'failed';
+    case 'REFUNDED':
+      return 'refunded';
   }
 }
 

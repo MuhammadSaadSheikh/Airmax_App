@@ -2,12 +2,19 @@ import {
   ComplaintPriority,
   ComplaintStatus,
   CustomerStatus,
+  InvoiceStatus,
   PackageStatus,
   PaymentStatus,
   Prisma,
   Role,
   SubscriptionStatus,
 } from '@prisma/client';
+
+const LIVE_SUBSCRIPTION_STATUSES: SubscriptionStatus[] = [
+  SubscriptionStatus.PENDING,
+  SubscriptionStatus.ACTIVE,
+  SubscriptionStatus.SUSPENDED,
+];
 
 export const adminCustomerSelect = {
   id: true,
@@ -72,6 +79,13 @@ export const adminPackageSelect = {
   status: true,
   createdAt: true,
   updatedAt: true,
+  _count: {
+    select: {
+      subscriptions: {
+        where: { status: { in: LIVE_SUBSCRIPTION_STATUSES } },
+      },
+    },
+  },
 } satisfies Prisma.PackageSelect;
 
 export type AdminPackageRecord = Prisma.PackageGetPayload<{
@@ -87,6 +101,7 @@ export class AdminPackageResponseDto {
   readonly billingPeriod: AdminPackageRecord['billingPeriod'];
   readonly features: string[];
   readonly status: PackageStatus;
+  readonly subscriberCount: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -99,6 +114,7 @@ export class AdminPackageResponseDto {
     this.billingPeriod = record.billingPeriod;
     this.features = record.features;
     this.status = record.status;
+    this.subscriberCount = record._count.subscriptions;
     this.createdAt = record.createdAt;
     this.updatedAt = record.updatedAt;
   }
@@ -115,7 +131,9 @@ export const adminSubscriptionSelect = {
   createdAt: true,
   updatedAt: true,
   customer: { select: { accountNumber: true, name: true } },
-  package: { select: { name: true, speedMbps: true, price: true } },
+  package: {
+    select: { name: true, speedMbps: true, price: true, billingPeriod: true },
+  },
 } satisfies Prisma.SubscriptionSelect;
 
 export type AdminSubscriptionRecord = Prisma.SubscriptionGetPayload<{
@@ -131,7 +149,12 @@ export class AdminSubscriptionResponseDto {
   readonly endsAt: Date | null;
   readonly cancelledAt: Date | null;
   readonly customer: AdminSubscriptionRecord['customer'];
-  readonly package: { name: string; speedMbps: number; price: string };
+  readonly package: {
+    name: string;
+    speedMbps: number;
+    price: string;
+    billingPeriod: AdminSubscriptionRecord['package']['billingPeriod'];
+  };
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -295,3 +318,86 @@ export class AdminAuditResponseDto {
     this.createdAt = record.createdAt;
   }
 }
+
+export const adminInvoiceSelect = {
+  id: true,
+  number: true,
+  customerId: true,
+  subscriptionId: true,
+  customerNameSnapshot: true,
+  customerPhoneSnapshot: true,
+  packageNameSnapshot: true,
+  packageSpeedSnapshot: true,
+  amount: true,
+  billingPeriod: true,
+  periodStart: true,
+  periodEnd: true,
+  dueAt: true,
+  status: true,
+  paidAt: true,
+  cancelledAt: true,
+  createdAt: true,
+  updatedAt: true,
+  customer: { select: { accountNumber: true, connectionId: true } },
+  subscription: { select: { packageId: true } },
+} satisfies Prisma.InvoiceSelect;
+
+export type AdminInvoiceRecord = Prisma.InvoiceGetPayload<{
+  select: typeof adminInvoiceSelect;
+}>;
+
+// Field names match InvoiceResponseDto so clients share one mapper.
+export class AdminInvoiceResponseDto {
+  readonly id: string;
+  readonly invoiceNumber: string;
+  readonly customerId: string;
+  readonly subscriptionId: string;
+  readonly packageId: string;
+  readonly amount: string;
+  readonly billingPeriod: AdminInvoiceRecord['billingPeriod'];
+  readonly billingStart: Date;
+  readonly billingEnd: Date;
+  readonly dueDate: Date;
+  readonly status: InvoiceStatus;
+  readonly customerName: string;
+  readonly customerContact: string | null;
+  readonly accountNumber: string;
+  readonly connectionId: string | null;
+  readonly packageName: string;
+  readonly packageSpeedMbps: number;
+  readonly paidAt: Date | null;
+  readonly cancelledAt: Date | null;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+
+  constructor(record: AdminInvoiceRecord) {
+    this.id = record.id;
+    this.invoiceNumber = record.number;
+    this.customerId = record.customerId;
+    this.subscriptionId = record.subscriptionId;
+    this.packageId = record.subscription.packageId;
+    this.amount = record.amount.toString();
+    this.billingPeriod = record.billingPeriod;
+    this.billingStart = record.periodStart;
+    this.billingEnd = record.periodEnd;
+    this.dueDate = record.dueAt;
+    this.status = record.status;
+    this.customerName = record.customerNameSnapshot;
+    this.customerContact = record.customerPhoneSnapshot;
+    this.accountNumber = record.customer.accountNumber;
+    this.connectionId = record.customer.connectionId;
+    this.packageName = record.packageNameSnapshot;
+    this.packageSpeedMbps = record.packageSpeedSnapshot;
+    this.paidAt = record.paidAt;
+    this.cancelledAt = record.cancelledAt;
+    this.createdAt = record.createdAt;
+    this.updatedAt = record.updatedAt;
+  }
+}
+
+export type AdminBillingSummary = {
+  totalRevenue: string;
+  collectedPayments: string;
+  pendingPayments: string;
+  overdueAmount: string;
+};

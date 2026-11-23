@@ -192,6 +192,36 @@ export class SubscriptionsService {
     );
   }
 
+  // Manual suspension; billing automation never restores it on its own.
+  async suspendSubscription(id: string, actor: AuthUser) {
+    if (actor.role !== Role.ADMIN)
+      throw new ForbiddenException('Subscription suspension denied');
+    const subscription = await this.findSubscription(id);
+    if (subscription.status !== SubscriptionStatus.ACTIVE)
+      throw new ConflictException(
+        'Only an active subscription can be suspended',
+      );
+    return new SubscriptionResponseDto(
+      await this.subscriptions.update(id, {
+        status: SubscriptionStatus.SUSPENDED,
+        history: {
+          create: {
+            type: SubscriptionHistoryType.STATUS_CHANGED,
+            actor: { connect: { id: actor.sub } },
+            previousStatus: subscription.status,
+            currentStatus: SubscriptionStatus.SUSPENDED,
+            currentPackage: { connect: { id: subscription.package.id } },
+            ...this.snapshotColumns(subscription.package),
+            metadata: {
+              event: 'SUSPENDED',
+              currentPackage: this.packageSnapshot(subscription.package),
+            },
+          },
+        },
+      }),
+    );
+  }
+
   private async findSubscription(id: string) {
     const subscription = await this.subscriptions.findById(id);
     if (!subscription) throw new NotFoundException('Subscription not found');
