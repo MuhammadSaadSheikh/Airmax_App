@@ -13,6 +13,7 @@ import { createHash, createHmac, randomInt, randomUUID } from 'node:crypto';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import {
   OTP_DELIVERY_PROVIDER,
+  type OtpChannel,
   type OtpDeliveryProvider,
 } from '../common/security/otp-delivery.provider';
 import {
@@ -115,7 +116,9 @@ export class AuthService {
     return this.issueSession(user);
   }
 
-  async requestOtp(phone: string): Promise<{ challengeId: string }> {
+  async requestOtp(
+    phone: string,
+  ): Promise<{ challengeId: string; channel: OtpChannel }> {
     const cooldownKey = this.otpCooldownKey(phone);
     const cooldownAcquired = await this.redis.set(
       cooldownKey,
@@ -141,9 +144,10 @@ export class AuthService {
       expiresAt: Date.now() + OTP_LIFETIME_SECONDS * 1_000,
     });
 
+    let channel: OtpChannel;
     try {
       await this.redis.set(challengeKey, challenge, 'EX', OTP_LIFETIME_SECONDS);
-      await this.otpDelivery.send(phone, code);
+      channel = (await this.otpDelivery.send(phone, code)) ?? 'sms';
     } catch (error) {
       await Promise.all([
         this.redis.del(challengeKey),
@@ -152,7 +156,7 @@ export class AuthService {
       throw error;
     }
 
-    return { challengeId };
+    return { challengeId, channel };
   }
 
   async verifyOtp(

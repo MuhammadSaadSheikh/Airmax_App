@@ -12,6 +12,7 @@ import {
   STORAGE_PROVIDER,
 } from './providers';
 import { StripePaymentProvider } from './stripe-payment.provider';
+import { AndroidGatewaySmsProvider } from './android-sms-gateway.provider';
 import {
   CommunicationService,
   ExternalOtpDeliveryProvider,
@@ -42,6 +43,7 @@ import {
     StripePaymentProvider,
     ResendEmailProvider,
     TwilioSmsProvider,
+    AndroidGatewaySmsProvider,
     ExternalOtpDeliveryProvider,
     OneSignalPushProvider,
     S3StorageProvider,
