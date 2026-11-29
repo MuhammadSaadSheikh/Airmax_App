@@ -16,8 +16,8 @@ import {
 
 /**
  * Registers the device for push while someone is signed in, opens the
- * notifications screen when a push is tapped, and refreshes the in-app list
- * when one arrives in the foreground (the OS only shows it in the background).
+ * notifications screen when a push is tapped, and refreshes the app's
+ * data when one arrives in the foreground (the OS only shows it in the background).
  */
 export function usePushNotifications() {
   const status = useAuthStore(state => state.status);
@@ -38,16 +38,18 @@ export function usePushNotifications() {
     const messaging = pushMessaging();
     if (!messaging) return stopRefresh;
 
+    // A push means server state changed (bill paid, service suspended...),
+    // so every screen refetches rather than showing what it cached earlier.
+    const refresh = () => queryClient.invalidateQueries();
     const open = () => {
+      refresh();
       if (role === 'customer') navigationActions.openCustomerNotifications();
     };
     getInitialNotification(messaging)
       .then(message => message && open())
       .catch(() => undefined);
     const stopOpened = onNotificationOpenedApp(messaging, open);
-    const stopMessage = onMessage(messaging, () =>
-      queryClient.invalidateQueries({ queryKey: ['notifications'] }),
-    );
+    const stopMessage = onMessage(messaging, refresh);
     return () => {
       stopRefresh();
       stopOpened();
