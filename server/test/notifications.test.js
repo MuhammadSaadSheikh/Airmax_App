@@ -20,6 +20,7 @@ const {
   NOTIFY_CUSTOMER_KEY,
   NotifyCustomerInterceptor,
   invoiceIssued,
+  invoiceStatusChanged,
 } = require('../dist/notifications/notify-customer.js');
 const {
   InvoicesController,
@@ -142,6 +143,26 @@ test('invoice and complaint changes notify the customer after success', async ()
     { customerId: 'customer-1', title: 'New invoice INV-1' },
   ]);
   assert.match(invoiceIssued(invoice).notice.message, /due on 2026-11-01/);
+});
+
+test('a draft invoice is never announced; issuing it is, once', () => {
+  const draft = {
+    id: 'invoice-1',
+    customerId: 'customer-1',
+    invoiceNumber: 'INV-1',
+    amount: '2500.00',
+    dueDate: new Date('2026-11-01T00:00:00.000Z'),
+    status: 'DRAFT',
+  };
+  assert.equal(invoiceIssued(draft), null);
+  assert.equal(invoiceStatusChanged(draft), null);
+  const issued = invoiceStatusChanged({ ...draft, status: 'PENDING' });
+  assert.equal(issued.notice.title, 'New invoice INV-1');
+  assert.match(issued.notice.message, /due on 2026-11-01/);
+  assert.equal(
+    invoiceStatusChanged({ ...draft, status: 'OVERDUE' }).notice.title,
+    'Invoice INV-1 overdue',
+  );
 });
 
 async function accessToken(sub) {

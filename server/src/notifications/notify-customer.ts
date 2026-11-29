@@ -43,25 +43,34 @@ type ComplaintResult = {
   status: string;
 };
 
-export const invoiceIssued = (invoice: InvoiceResult) => ({
-  customerId: invoice.customerId,
-  notice: {
-    kind: 'billing' as const,
-    title: `New invoice ${invoice.invoiceNumber}`,
-    message: `${amount(invoice.amount)} is due on ${day(invoice.dueDate)}.`,
-    data: { invoiceId: invoice.id },
-  },
-});
+// A DRAFT is the office's working copy: the customer hears about an invoice
+// once, when it is issued (created as PENDING or moved to PENDING).
+export const invoiceIssued = (invoice: InvoiceResult) =>
+  invoice.status === 'DRAFT'
+    ? null
+    : {
+        customerId: invoice.customerId,
+        notice: {
+          kind: 'billing' as const,
+          title: `New invoice ${invoice.invoiceNumber}`,
+          message: `${amount(invoice.amount)} is due on ${day(invoice.dueDate)}.`,
+          data: { invoiceId: invoice.id },
+        },
+      };
 
-export const invoiceStatusChanged = (invoice: InvoiceResult) => ({
-  customerId: invoice.customerId,
-  notice: {
-    kind: 'billing' as const,
-    title: `Invoice ${invoice.invoiceNumber} ${words(invoice.status)}`,
-    message: `Your invoice ${invoice.invoiceNumber} is now ${words(invoice.status)}.`,
-    data: { invoiceId: invoice.id, status: invoice.status },
-  },
-});
+export const invoiceStatusChanged = (invoice: InvoiceResult) => {
+  if (invoice.status === 'DRAFT') return null;
+  if (invoice.status === 'PENDING') return invoiceIssued(invoice);
+  return {
+    customerId: invoice.customerId,
+    notice: {
+      kind: 'billing' as const,
+      title: `Invoice ${invoice.invoiceNumber} ${words(invoice.status)}`,
+      message: `Your invoice ${invoice.invoiceNumber} is now ${words(invoice.status)}.`,
+      data: { invoiceId: invoice.id, status: invoice.status },
+    },
+  };
+};
 
 export const complaintUpdated = (complaint: ComplaintResult) => ({
   customerId: complaint.customerId,
