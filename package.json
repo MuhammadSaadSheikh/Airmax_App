@@ -83,5 +83,9 @@
     "node": ">=24.15.0 <25",
     "npm": ">=11.12.1 <12"
   },
-  "packageManager": "npm@11.12.1"
+  "packageManager": "npm@11.12.1",
+  "overrides": {
+    "source-map-js": "1.2.2",
+    "object-inspect": "1.13.4"
+  }
 }

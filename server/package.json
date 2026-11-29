@@ -33,7 +33,7 @@
     "@nestjs/core": "^11.1.11",
     "@nestjs/jwt": "^11.0.2",
     "@nestjs/passport": "^11.0.5",
-    "@nestjs/platform-express": "^11.1.11",
+    "@nestjs/platform-express": "^11.2.10",
     "@nestjs/platform-socket.io": "^11.2.3",
     "@nestjs/throttler": "^6.5.0",
     "@nestjs/websockets": "^11.1.11",
@@ -63,5 +63,9 @@
     "node": ">=24.15.0 <25",
     "npm": ">=11.12.1 <12"
   },
-  "packageManager": "npm@11.12.1"
+  "packageManager": "npm@11.12.1",
+  "overrides": {
+    "engine.io": "6.6.11",
+    "object-inspect": "1.13.4"
+  }
 }
