@@ -142,7 +142,13 @@ export default function CustomerHomeScreen() {
     <AppScreen contentContainerStyle={styles.screenContent}>
       <AppHeader
         title={`Hello, ${customerName?.split(' ')[0] ?? 'Customer'}`}
-        subtitle={`Connection ${connectionId}`}
+        subtitle={
+          customerQuery.data?.connectionId
+            ? `Connection ${customerQuery.data.connectionId}`
+            : customerQuery.data
+              ? `Account ${customerQuery.data.accountNumber}`
+              : ' '
+        }
         action={
           <Pressable
             accessibilityRole="button"

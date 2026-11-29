@@ -55,13 +55,15 @@ function CurrentBillCardComponent({
         </View>
       </View>
       <View style={styles.actions}>
-        <View style={styles.action}>
-          <PrimaryButton
-            title="Pay now"
-            icon="lock-closed-outline"
-            onPress={onPay}
-          />
-        </View>
+        {bill.summary.currentAmount > 0 ? (
+          <View style={styles.action}>
+            <PrimaryButton
+              title="Pay now"
+              icon="lock-closed-outline"
+              onPress={onPay}
+            />
+          </View>
+        ) : null}
         <View style={styles.action}>
           <SecondaryButton
             title="View invoice"

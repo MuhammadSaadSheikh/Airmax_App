@@ -26,6 +26,9 @@ export function dashboardPlan(
     billingCycle: current.package.billingCycle,
     expiryDate: formatDate(current.subscription.expiryDate),
     remainingDays: current.subscription.remainingDays,
+    // The raw value is an ISO date, or a label when nothing is scheduled.
+    openEnded: Number.isNaN(Date.parse(current.subscription.expiryDate)),
+    expired: current.subscription.status === 'expired',
   };
 }
 
