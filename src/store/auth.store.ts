@@ -16,6 +16,7 @@ import {
   getRefreshToken,
   removeLegacyAuthStorage,
 } from '@/services/auth/tokenStorage';
+import { unregisterPushDevice } from '@/services/push/pushDevice';
 import { queryClient } from '@/services/query';
 
 export type AuthStatus =
@@ -112,6 +113,7 @@ export const useAuthStore = create<AuthState>(set => ({
   },
 
   logout: async () => {
+    await unregisterPushDevice();
     const refreshToken = await getRefreshToken().catch(() => null);
     if (refreshToken) {
       await authService.logout(refreshToken).catch(() => undefined);

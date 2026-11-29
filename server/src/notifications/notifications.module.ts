@@ -5,6 +5,7 @@ import { ExternalModule } from '../integrations/external/external.module';
 import { NotificationsController } from './notifications.controller';
 import { NotificationsGateway } from './notifications.gateway';
 import { NotificationsService } from './notifications.service';
+import { PushDevicesService } from './push-devices.service';
 import { NotifyCustomerInterceptor } from './notify-customer';
 
 @Global()
@@ -15,6 +16,7 @@ import { NotifyCustomerInterceptor } from './notify-customer';
     JwtAuthGuard,
     NotificationsGateway,
     NotificationsService,
+    PushDevicesService,
     { provide: APP_INTERCEPTOR, useClass: NotifyCustomerInterceptor },
   ],
   exports: [NotificationsGateway, NotificationsService],

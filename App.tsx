@@ -1,6 +1,7 @@
 import { StatusBar } from 'react-native';
 import { AppProviders } from '@/app/AppProviders';
 import { AppNavigator } from '@/navigation';
+import { PushNotifications } from '@/services/push/usePushNotifications';
 import { colors } from '@/theme';
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
         translucent={false}
       />
       <AppNavigator />
+      <PushNotifications />
     </AppProviders>
   );
 }

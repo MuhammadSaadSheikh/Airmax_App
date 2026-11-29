@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createPrivateKey } from 'node:crypto';
 const requirements: Record<string, Record<string, string[]>> = {
   PAYMENT_PROVIDER: {
     stripe: ['PAYMENT_SECRET', 'PAYMENT_WEBHOOK_SECRET', 'PAYMENT_CURRENCY'],
@@ -25,7 +26,11 @@ const requirements: Record<string, Record<string, string[]>> = {
     ],
   },
   EMAIL_PROVIDER: { resend: ['EMAIL_API_KEY', 'EMAIL_FROM'] },
-  PUSH_PROVIDER: { onesignal: ['PUSH_API_KEY', 'ONESIGNAL_APP_ID'] },
+  PUSH_PROVIDER: {
+    onesignal: ['PUSH_API_KEY', 'ONESIGNAL_APP_ID'],
+    // Firebase Cloud Messaging, from the project's service-account key.
+    fcm: ['FCM_PROJECT_ID', 'FCM_CLIENT_EMAIL', 'FCM_PRIVATE_KEY'],
+  },
   STORAGE_PROVIDER: { s3: ['AWS_BUCKET', 'AWS_REGION'] },
 };
 @Injectable()
@@ -46,6 +51,16 @@ export class ExternalConfig {
       throw new Error('OTP_PROVIDER=console is not allowed in production');
     if (production && this.get('PAYMENT_API_BASE_URL'))
       throw new Error('PAYMENT_API_BASE_URL is not allowed in production');
+    if (production && this.get('FCM_API_BASE_URL'))
+      throw new Error('FCM_API_BASE_URL is not allowed in production');
+    if (this.get('PUSH_PROVIDER') === 'fcm') {
+      this.fcmApiBase();
+      try {
+        createPrivateKey(this.fcmPrivateKey());
+      } catch {
+        throw new Error('FCM_PRIVATE_KEY must be the service account key');
+      }
+    }
     if (this.get('OTP_PROVIDER') === 'android-gateway') {
       const gateway = new URL(this.smsGatewayUrl());
       // Basic credentials travel with every request; never in clear text.
@@ -90,6 +105,23 @@ export class ExternalConfig {
       port: Number(url.port || (protocol === 'https' ? 443 : 80)),
       protocol,
     };
+  }
+  /** Google's endpoints, or a localhost stand-in during development. */
+  fcmApiBase(): string {
+    const value = this.get('FCM_API_BASE_URL');
+    if (!value) return 'https://fcm.googleapis.com';
+    if (!['localhost', '127.0.0.1'].includes(new URL(value).hostname))
+      throw new Error('FCM_API_BASE_URL must point at localhost');
+    return value.replace(/\/+$/, '');
+  }
+  fcmTokenUrl(): string {
+    return this.get('FCM_API_BASE_URL')
+      ? `${this.fcmApiBase()}/token`
+      : 'https://oauth2.googleapis.com/token';
+  }
+  /** Env files usually carry the PEM with literal \n sequences. */
+  fcmPrivateKey(): string {
+    return this.get('FCM_PRIVATE_KEY').replace(/\\n/g, '\n');
   }
   /** Cloud relay by default; a phone's local server URL also works. */
   smsGatewayUrl(): string {

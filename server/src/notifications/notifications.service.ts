@@ -17,6 +17,15 @@ export type CustomerNotice = {
   data?: Prisma.InputJsonObject;
 };
 
+/** FCM data payloads carry strings only; nested values stay in the app list. */
+function stringValues(data?: Prisma.InputJsonObject): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(data ?? {}).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
+  );
+}
+
 /**
  * Stores the in-app notification, then pushes it to open sockets and, when a
  * push provider is configured, to the device. Delivery is best effort: the
@@ -49,7 +58,10 @@ export class NotificationsService {
     }
     if (this.config.enabled('PUSH_PROVIDER')) {
       await this.push
-        .send(userId, stored.title, stored.message, stored.id)
+        .send(userId, stored.title, stored.message, stored.id, {
+          kind: notice.kind,
+          ...stringValues(notice.data),
+        })
         .catch(() => this.warn('push', notice.kind));
     }
     return stored;

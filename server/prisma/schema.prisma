@@ -145,6 +145,7 @@ model User {
   customer                     Customer?
   refreshTokens                RefreshToken[]
   notifications                Notification[]
+  pushDevices                  PushDevice[]
   subscriptionHistory          SubscriptionHistory[]  @relation("SubscriptionHistoryActor")
   invoiceEvents                InvoiceEvent[]         @relation("InvoiceEventActor")
   complaintHistory             ComplaintHistory[]     @relation("ComplaintHistoryActor")
@@ -517,6 +518,24 @@ model Notification {
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
 
   @@index([userId, createdAt])
+}
+
+// One row per app install. A token moves to whoever signed in on the device last.
+model PushDevice {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  token     String       @unique
+  platform  PushPlatform
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, updatedAt])
+}
+
+enum PushPlatform {
+  ANDROID
+  IOS
 }
 
 model RefreshToken {

@@ -12,6 +12,7 @@ import {
   STORAGE_PROVIDER,
 } from './providers';
 import { StripePaymentProvider } from './stripe-payment.provider';
+import { FcmPushProvider } from './fcm-push.provider';
 import { AndroidGatewaySmsProvider } from './android-sms-gateway.provider';
 import {
   CommunicationService,
@@ -46,11 +47,20 @@ import {
     AndroidGatewaySmsProvider,
     ExternalOtpDeliveryProvider,
     OneSignalPushProvider,
+    FcmPushProvider,
     S3StorageProvider,
     { provide: PAYMENT_PROVIDER, useExisting: StripePaymentProvider },
     { provide: EMAIL_PROVIDER, useExisting: ResendEmailProvider },
     { provide: SMS_PROVIDER, useExisting: TwilioSmsProvider },
-    { provide: PUSH_PROVIDER, useExisting: OneSignalPushProvider },
+    {
+      provide: PUSH_PROVIDER,
+      inject: [ExternalConfig, OneSignalPushProvider, FcmPushProvider],
+      useFactory: (
+        config: ExternalConfig,
+        oneSignal: OneSignalPushProvider,
+        fcm: FcmPushProvider,
+      ) => (config.get('PUSH_PROVIDER') === 'fcm' ? fcm : oneSignal),
+    },
     { provide: STORAGE_PROVIDER, useExisting: S3StorageProvider },
     {
       provide: OTP_DELIVERY_PROVIDER,

@@ -42,6 +42,8 @@ export interface PushProvider {
     title: string,
     message: string,
     eventId: string,
+    /** String key/values the app reads when the notification is opened. */
+    data?: Record<string, string>,
   ): Promise<void>;
 }
 export interface StorageProvider {
