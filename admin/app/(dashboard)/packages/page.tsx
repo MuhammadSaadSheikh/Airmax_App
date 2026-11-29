@@ -23,6 +23,7 @@ export default function Page() {
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError('');
+    const routerProfile = String(form.get('routerProfile') ?? '').trim();
     try {
       await api(
         editing === 'new' ? '/admin/packages' : `/admin/packages/${editing.id}`,
@@ -33,6 +34,12 @@ export default function Page() {
             speedMbps: Number(form.get('speedMbps')),
             price: Number(form.get('price')),
             billingPeriod: form.get('billingPeriod'),
+            // Empty clears it on edit; a new package simply has none.
+            ...(routerProfile
+              ? { routerProfile }
+              : editing === 'new'
+                ? {}
+                : { routerProfile: null }),
           }),
         },
       );
@@ -72,7 +79,15 @@ export default function Page() {
           setError('');
           setEditing('new');
         }}
-        columns={['Name', 'Speed', 'Price', 'Billing period', 'Status', '']}
+        columns={[
+          'Name',
+          'Speed',
+          'Router profile',
+          'Price',
+          'Billing period',
+          'Status',
+          '',
+        ]}
         rows={(state.data ?? []).map(row => [
           <button
             key={row.id}
@@ -85,6 +100,7 @@ export default function Page() {
             {row.name}
           </button>,
           `${row.speedMbps} Mbps`,
+          row.routerProfile ?? 'Not set',
           `Rs. ${row.price}`,
           row.billingPeriod,
           row.status,
@@ -170,6 +186,16 @@ export default function Page() {
                 <option key={value}>{value}</option>
               ))}
             </select>
+          </label>
+          <label className="block">
+            Router profile (PPP profile name on the MikroTik, e.g. 25M)
+            <input
+              name="routerProfile"
+              defaultValue={current?.routerProfile ?? ''}
+              maxLength={64}
+              pattern="[A-Za-z0-9._@\-]{1,64}"
+              className={fieldClass}
+            />
           </label>
           {error && (
             <p role="alert" className="text-rose-600">

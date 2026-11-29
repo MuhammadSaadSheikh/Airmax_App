@@ -7,11 +7,18 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
+
+// The PPP profile name exactly as configured on the MikroTik router.
+const ROUTER_PROFILE = /^[A-Za-z0-9_.@-]{1,64}$/;
+const ROUTER_PROFILE_MESSAGE =
+  'routerProfile must be 1-64 letters, digits, . _ @ or -';
 
 export class CreatePackageDto {
   @IsString() @MinLength(2) @MaxLength(100) name!: string;
@@ -25,6 +32,9 @@ export class CreatePackageDto {
   @IsString({ each: true })
   @MaxLength(200, { each: true })
   features?: string[];
+  @IsOptional()
+  @Matches(ROUTER_PROFILE, { message: ROUTER_PROFILE_MESSAGE })
+  routerProfile?: string;
 }
 
 export class UpdatePackageDto {
@@ -39,6 +49,11 @@ export class UpdatePackageDto {
   @IsString({ each: true })
   @MaxLength(200, { each: true })
   features?: string[];
+  /** null clears the profile; omitted leaves it unchanged. */
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @Matches(ROUTER_PROFILE, { message: ROUTER_PROFILE_MESSAGE })
+  routerProfile?: string | null;
 }
 
 export type PackageRecord = Prisma.PackageGetPayload<Record<string, never>>;

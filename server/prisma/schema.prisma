@@ -190,6 +190,8 @@ model Package {
   price                      Decimal               @db.Decimal(12, 2)
   billingPeriod              BillingPeriod
   features                   String[]
+  /// MikroTik PPP profile that enforces this package's speed.
+  routerProfile              String?
   status                     PackageStatus         @default(ACTIVE)
   subscriptions              Subscription[]
   previousSubscriptionEvents SubscriptionHistory[] @relation("PreviousPackage")
@@ -211,6 +213,8 @@ model Subscription {
   pppoeUsername String?               @unique
   /// Access last confirmed on the router: null until the first sync.
   routerEnabled Boolean?
+  /// PPP profile last confirmed on the router: null until applied.
+  routerProfile String?
   customer      Customer              @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   package       Package               @relation(fields: [packageId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   history       SubscriptionHistory[]

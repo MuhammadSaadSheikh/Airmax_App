@@ -136,7 +136,8 @@ export class SubscriptionsService {
     if (!changed) {
       throw new ConflictException('Package changed; retry package selection');
     }
-    return new SubscriptionResponseDto(changed);
+    // The new package's profile sets the customer's speed on the router.
+    return this.syncedResponse(id);
   }
 
   async cancelSubscription(
@@ -240,6 +241,7 @@ export class SubscriptionsService {
         await this.subscriptions.update(id, {
           pppoeUsername,
           routerEnabled: null,
+          routerProfile: null,
         });
       } catch (error) {
         if (

@@ -77,6 +77,7 @@ export const adminPackageSelect = {
   price: true,
   billingPeriod: true,
   features: true,
+  routerProfile: true,
   status: true,
   createdAt: true,
   updatedAt: true,
@@ -101,6 +102,7 @@ export class AdminPackageResponseDto {
   readonly price: string;
   readonly billingPeriod: AdminPackageRecord['billingPeriod'];
   readonly features: string[];
+  readonly routerProfile: string | null;
   readonly status: PackageStatus;
   readonly subscriberCount: number;
   readonly createdAt: Date;
@@ -114,6 +116,7 @@ export class AdminPackageResponseDto {
     this.price = record.price.toString();
     this.billingPeriod = record.billingPeriod;
     this.features = record.features;
+    this.routerProfile = record.routerProfile;
     this.status = record.status;
     this.subscriberCount = record._count.subscriptions;
     this.createdAt = record.createdAt;

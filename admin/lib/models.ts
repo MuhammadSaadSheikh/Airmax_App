@@ -22,6 +22,8 @@ export type Package = {
   speedMbps: number;
   price: string;
   billingPeriod: string;
+  /** MikroTik PPP profile that enforces the speed. */
+  routerProfile?: string | null;
   status: string;
 };
 export type Subscription = {

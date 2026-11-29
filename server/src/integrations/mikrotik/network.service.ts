@@ -103,6 +103,14 @@ export class NetworkService {
       source,
     );
   }
+  /** Applies a package's PPP profile (its speed) to a customer's account. */
+  setUserProfile(username: string, profile: string, source: string) {
+    return this.runAsAutomation(
+      'user.profile',
+      () => this.router.updateUser(username, { profile }),
+      source,
+    );
+  }
   private async runAsAutomation<T>(
     operation: string,
     action: () => Promise<T>,

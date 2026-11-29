@@ -25,9 +25,10 @@ const PAGE = 100;
 
 /**
  * Keeps each subscription's PPPoE account on the router in step with its
- * status: ACTIVE means enabled, anything else disabled. The database is the
+ * status (ACTIVE means enabled, anything else disabled) and its package's
+ * PPP profile, which sets the speed. The database is the
  * source of truth; `routerEnabled` records what the router last confirmed,
- * so a change the router missed (offline, timeout) is retried by the
+ * and `routerProfile` likewise, so a change the router missed (offline, timeout) is retried by the
  * periodic reconcile instead of being lost.
  */
 @Injectable()
@@ -70,32 +71,61 @@ export class SubscriptionNetworkSync
     try {
       const subscription = await this.prisma.subscription.findUnique({
         where: { id: subscriptionId },
-        select: { status: true, pppoeUsername: true, routerEnabled: true },
+        select: {
+          status: true,
+          packageId: true,
+          pppoeUsername: true,
+          routerEnabled: true,
+          routerProfile: true,
+          package: { select: { routerProfile: true } },
+        },
       });
       if (!subscription?.pppoeUsername) return 'no_account';
+      const username = subscription.pppoeUsername;
+      const profile = subscription.package?.routerProfile ?? null;
       const enabled = subscription.status === SubscriptionStatus.ACTIVE;
-      if (subscription.routerEnabled === enabled) return 'in_sync';
+      const needsProfile = !!profile && subscription.routerProfile !== profile;
+      const needsAccess = subscription.routerEnabled !== enabled;
+      if (!needsProfile && !needsAccess) return 'in_sync';
       try {
-        await this.network.setUserAccess(
-          subscription.pppoeUsername,
-          enabled,
-          'subscription-sync',
-        );
+        // Speed first, so a restored customer never reconnects on the old one.
+        if (needsProfile) {
+          await this.network.setUserProfile(
+            username,
+            profile,
+            'subscription-sync',
+          );
+          await this.prisma.subscription.updateMany({
+            where: {
+              id: subscriptionId,
+              packageId: subscription.packageId,
+              pppoeUsername: username,
+            },
+            data: { routerProfile: profile },
+          });
+        }
+        if (needsAccess) {
+          await this.network.setUserAccess(
+            username,
+            enabled,
+            'subscription-sync',
+          );
+          // Only record it if nothing changed meanwhile; otherwise that
+          // change runs its own sync (or the reconcile picks it up).
+          await this.prisma.subscription.updateMany({
+            where: {
+              id: subscriptionId,
+              status: subscription.status,
+              pppoeUsername: username,
+            },
+            data: { routerEnabled: enabled },
+          });
+        }
       } catch (error) {
         if (error instanceof MikroTikError && error.code === 'NOT_CONFIGURED')
           return 'not_configured';
         return 'failed';
       }
-      // Only record it if nothing changed meanwhile; otherwise that change
-      // runs its own sync (or the reconcile picks it up).
-      await this.prisma.subscription.updateMany({
-        where: {
-          id: subscriptionId,
-          status: subscription.status,
-          pppoeUsername: subscription.pppoeUsername,
-        },
-        data: { routerEnabled: enabled },
-      });
       return 'synced';
     } catch {
       this.logger.warn(JSON.stringify({ event: 'router.sync_failed' }));
@@ -149,12 +179,25 @@ export class SubscriptionNetworkSync
           { status: { not: active }, routerEnabled: null },
         ],
       };
-      const pending = await this.prisma.subscription.findMany({
+      const access = await this.prisma.subscription.findMany({
         where: drifted,
         select: { id: true },
         orderBy: { updatedAt: 'asc' },
         take: PAGE,
       });
+      // A package's profile can change for all its subscribers at once.
+      const speed = await this.prisma.$queryRaw<{ id: string }[]>`
+        SELECT s."id" FROM "Subscription" s
+        JOIN "Package" p ON p."id" = s."packageId"
+        WHERE s."pppoeUsername" IS NOT NULL
+          AND s."status" IN ('PENDING', 'ACTIVE', 'SUSPENDED')
+          AND p."routerProfile" IS NOT NULL
+          AND s."routerProfile" IS DISTINCT FROM p."routerProfile"
+        ORDER BY s."updatedAt" ASC
+        LIMIT ${PAGE}`;
+      const pending = [
+        ...new Set([...access, ...speed].map(row => row.id)),
+      ].map(id => ({ id }));
       for (const { id } of pending) {
         result.checked += 1;
         const outcome = await this.sync(id);

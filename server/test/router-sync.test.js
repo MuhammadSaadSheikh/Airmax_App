@@ -41,11 +41,8 @@ function harness(rows, routerError) {
         return found ? { ...found } : null;
       },
       updateMany: async ({ where, data }) => {
-        const row = rows.find(
-          item =>
-            item.id === where.id &&
-            item.status === where.status &&
-            item.pppoeUsername === where.pppoeUsername,
+        const row = rows.find(item =>
+          Object.entries(where).every(([key, value]) => item[key] === value),
         );
         if (!row) return { count: 0 };
         Object.assign(row, data);
@@ -61,11 +58,25 @@ function harness(rows, routerError) {
     invoice: {
       findUnique: async () => ({ subscriptionId: rows[0].id }),
     },
+    // Profile drift: the package's profile differs from the applied one.
+    $queryRaw: async () =>
+      rows
+        .filter(
+          item =>
+            item.pppoeUsername &&
+            item.package?.routerProfile &&
+            item.routerProfile !== item.package.routerProfile,
+        )
+        .map(({ id }) => ({ id })),
   };
   const network = {
     setUserAccess: async (username, enabled, source) => {
       if (routerError) throw routerError;
       calls.push({ username, enabled, source });
+    },
+    setUserProfile: async (username, profile) => {
+      if (routerError) throw routerError;
+      calls.push({ username, profile });
     },
   };
   const sync = new SubscriptionNetworkSync(
@@ -80,8 +91,11 @@ function harness(rows, routerError) {
 const row = (overrides = {}) => ({
   id: 's1',
   status: 'ACTIVE',
+  packageId: 'p1',
   pppoeUsername: 'amx-1042',
   routerEnabled: null,
+  routerProfile: null,
+  package: { routerProfile: null },
   ...overrides,
 });
 
@@ -164,6 +178,47 @@ test('reconcile retries every drifted subscription and stops without a router', 
     new MikroTikError('NOT_CONFIGURED'),
   );
   assert.equal((await offline.sync.reconcile()).checked, 1);
+});
+
+test('the package profile (speed) is applied before access', async () => {
+  const { sync, calls, rows } = harness([
+    row({ package: { routerProfile: '25M' } }),
+  ]);
+  assert.equal(await sync.sync('s1'), 'synced');
+  assert.deepEqual(calls, [
+    { username: 'amx-1042', profile: '25M' },
+    { username: 'amx-1042', enabled: true, source: 'subscription-sync' },
+  ]);
+  assert.equal(rows[0].routerProfile, '25M');
+  assert.equal(await sync.sync('s1'), 'in_sync');
+
+  // A package change (or a new profile on the package) is a new speed.
+  rows[0].package = { routerProfile: '50M' };
+  assert.equal(await sync.sync('s1'), 'synced');
+  assert.deepEqual(calls.at(-1), { username: 'amx-1042', profile: '50M' });
+  assert.equal(rows[0].routerProfile, '50M');
+});
+
+test('a package without a profile leaves the speed alone', async () => {
+  const { sync, calls } = harness([row({ routerEnabled: true })]);
+  assert.equal(await sync.sync('s1'), 'in_sync');
+  assert.deepEqual(calls, []);
+});
+
+test('reconcile also picks up profile changes', async () => {
+  const { sync, calls } = harness([
+    row({
+      routerEnabled: true,
+      routerProfile: '25M',
+      package: { routerProfile: '50M' },
+    }),
+  ]);
+  assert.deepEqual(await sync.reconcile(), {
+    checked: 1,
+    synced: 1,
+    failed: 0,
+  });
+  assert.deepEqual(calls, [{ username: 'amx-1042', profile: '50M' }]);
 });
 
 test('payments sync the invoice subscription', async () => {
