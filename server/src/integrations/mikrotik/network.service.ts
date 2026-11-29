@@ -89,23 +89,31 @@ export class NetworkService {
    * account, and each call is logged with the automation as the actor.
    */
   setUserEnabledForBilling(username: string, enabled: boolean) {
+    return this.setUserAccess(username, enabled, 'billing-automation');
+  }
+  /** System-initiated toggle (no user session), logged with its source. */
+  setUserAccess(username: string, enabled: boolean, source: string) {
     const operation = enabled ? 'user.enable' : 'user.disable';
-    return this.runAsAutomation(operation, () =>
-      enabled
-        ? this.router.enableUser(username)
-        : this.router.disableUser(username),
+    return this.runAsAutomation(
+      operation,
+      () =>
+        enabled
+          ? this.router.enableUser(username)
+          : this.router.disableUser(username),
+      source,
     );
   }
   private async runAsAutomation<T>(
     operation: string,
     action: () => Promise<T>,
+    source = 'billing-automation',
   ): Promise<T> {
     try {
       const result = await action();
       this.logger.log(
         JSON.stringify({
           event: 'network.operation',
-          actorId: 'billing-automation',
+          actorId: source,
           operation,
           outcome: 'success',
         }),
@@ -119,7 +127,7 @@ export class NetworkService {
       this.logger.warn(
         JSON.stringify({
           event: 'network.operation',
-          actorId: 'billing-automation',
+          actorId: source,
           operation,
           outcome: 'failure',
           code: mapped.code,

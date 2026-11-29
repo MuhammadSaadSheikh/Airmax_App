@@ -33,6 +33,13 @@ const {
 } = require('../dist/payments/payments.controller.js');
 const { PaymentsService } = require('../dist/payments/payments.service.js');
 
+const noSync = {
+  sync: async () => 'no_account',
+  syncInvoice: async () => 'no_account',
+  syncPayment: async () => 'no_account',
+};
+const noNetwork = { setUserAccess: async () => undefined };
+
 const userId = '10000000-0000-4000-8000-000000000001';
 const otherUserId = '10000000-0000-4000-8000-000000000002';
 const customerId = '20000000-0000-4000-8000-000000000001';
@@ -356,7 +363,7 @@ test('invoice lifecycle creates events and terminal records cannot change', asyn
 
 test('success payment records attempt, updates invoice, and is idempotent', async () => {
   const repository = new FakePaymentsRepository();
-  const service = new PaymentsService(repository, noCheckout);
+  const service = new PaymentsService(repository, noCheckout, noSync);
   const input = {
     invoiceId,
     amount: 2500,
@@ -388,7 +395,7 @@ test('success payment records attempt, updates invoice, and is idempotent', asyn
 
 test('failed and pending attempts remain without paying invoice', async () => {
   const repository = new FakePaymentsRepository();
-  const service = new PaymentsService(repository);
+  const service = new PaymentsService(repository, undefined, noSync);
   const failed = await service.createPayment(
     {
       invoiceId,
@@ -420,6 +427,8 @@ test('invalid, terminal, and underpaid invoice payments are rejected', async () 
   for (const status of [InvoiceStatus.CANCELLED, InvoiceStatus.PAID]) {
     const service = new PaymentsService(
       new FakePaymentsRepository({ invoices: [invoice({ status })] }),
+      undefined,
+      noSync,
     );
     await assert.rejects(
       () =>
@@ -436,7 +445,11 @@ test('invalid, terminal, and underpaid invoice payments are rejected', async () 
       ConflictException,
     );
   }
-  const service = new PaymentsService(new FakePaymentsRepository());
+  const service = new PaymentsService(
+    new FakePaymentsRepository(),
+    undefined,
+    noSync,
+  );
   await assert.rejects(
     () =>
       service.createPayment(
@@ -469,7 +482,7 @@ test('invalid, terminal, and underpaid invoice payments are rejected', async () 
 
 test('refund preserves paid invoice and appends attempt history', async () => {
   const repository = new FakePaymentsRepository();
-  const service = new PaymentsService(repository, noCheckout);
+  const service = new PaymentsService(repository, noCheckout, noSync);
   const paid = await service.createPayment(
     {
       invoiceId,
@@ -504,7 +517,11 @@ test('billing access is owner/admin scoped and mutations are admin-only', async 
     () => invoices.cancelInvoice(invoiceId, {}, actor()),
     ForbiddenException,
   );
-  const payments = new PaymentsService(new FakePaymentsRepository());
+  const payments = new PaymentsService(
+    new FakePaymentsRepository(),
+    undefined,
+    noSync,
+  );
   await assert.rejects(
     () =>
       payments.createPayment(

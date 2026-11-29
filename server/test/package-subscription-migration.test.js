@@ -36,6 +36,13 @@ const {
   SubscriptionsService,
 } = require('../dist/subscriptions/subscriptions.service.js');
 
+const noSync = {
+  sync: async () => 'no_account',
+  syncInvoice: async () => 'no_account',
+  syncPayment: async () => 'no_account',
+};
+const noNetwork = { setUserAccess: async () => undefined };
+
 const userId = '10000000-0000-4000-8000-000000000001';
 const otherUserId = '10000000-0000-4000-8000-000000000002';
 const customerId = '20000000-0000-4000-8000-000000000001';
@@ -272,7 +279,7 @@ test('subscription creation validates customer, active package, and live uniquen
   const packages = [packageRecord()];
   const customers = [{ id: customerId, userId, status: CustomerStatus.ACTIVE }];
   const repository = new FakeSubscriptionsRepository({ customers, packages });
-  const service = new SubscriptionsService(repository);
+  const service = new SubscriptionsService(repository, noSync, noNetwork);
   const created = await service.createSubscription(
     { customerId, packageId: firstPackageId },
     actor(),
@@ -322,7 +329,7 @@ test('package changes preserve previous and current immutable snapshots', async 
     packages,
   });
   repository.subscriptions.push(subscriptionFixture(repository));
-  const service = new SubscriptionsService(repository);
+  const service = new SubscriptionsService(repository, noSync, noNetwork);
   const changed = await service.changeSubscriptionPackage(
     subscriptionId,
     { packageId: secondPackageId, reason: 'Upgrade' },
@@ -344,7 +351,7 @@ test('activation and cancellation create lifecycle history and preserve terminal
     packages: [packageRecord()],
   });
   repository.subscriptions.push(subscriptionFixture(repository));
-  const service = new SubscriptionsService(repository);
+  const service = new SubscriptionsService(repository, noSync, noNetwork);
   const admin = actor({ sub: otherUserId, role: Role.ADMIN });
   const active = await service.activateSubscription(subscriptionId, admin);
   assert.equal(active.status, SubscriptionStatus.ACTIVE);
@@ -373,7 +380,7 @@ test('subscription ownership and route guards reject unauthorized mutations', as
     packages: [packageRecord()],
   });
   repository.subscriptions.push(subscriptionFixture(repository));
-  const service = new SubscriptionsService(repository);
+  const service = new SubscriptionsService(repository, noSync, noNetwork);
   await assert.rejects(
     () =>
       service.getSubscriptionById(subscriptionId, actor({ sub: otherUserId })),

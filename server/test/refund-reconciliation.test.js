@@ -9,6 +9,13 @@ const {
 } = require('../dist/invoices/invoice-refund.js');
 const { PaymentsService } = require('../dist/payments/payments.service.js');
 
+const noSync = {
+  sync: async () => 'no_account',
+  syncInvoice: async () => 'no_account',
+  syncPayment: async () => 'no_account',
+};
+const noNetwork = { setUserAccess: async () => undefined };
+
 const invoiceId = '50000000-0000-4000-8000-000000000001';
 const paymentId = '60000000-0000-4000-8000-000000000001';
 const adminId = '10000000-0000-4000-8000-000000000003';
@@ -95,7 +102,11 @@ test('manual refund is refused for provider-linked payments', async () => {
     },
   };
   await assert.rejects(
-    new PaymentsService(repository).refundPayment(paymentId, {}, admin),
+    new PaymentsService(repository, undefined, noSync).refundPayment(
+      paymentId,
+      {},
+      admin,
+    ),
     error =>
       error instanceof ConflictException &&
       /provider refund endpoint/.test(error.message),

@@ -75,6 +75,7 @@ type ServerSubscription = {
   status: ApiSubscriptionStatus;
   startsAt: string;
   endsAt: string | null;
+  pppoeUsername?: string | null;
   package: ServerPackage;
   history: {
     id: string;
@@ -211,7 +212,7 @@ function customerSubscriptionDto(
     status: subscription.status,
     startsAt: subscription.startsAt,
     expiresAt: expiresAt(subscription),
-    pppoeUsername: null,
+    pppoeUsername: subscription.pppoeUsername ?? null,
     createdAt: subscription.createdAt,
     updatedAt: subscription.updatedAt,
     package: packageDto(subscription.package),
@@ -522,7 +523,7 @@ export const liveAdmin = {
         expiresAt:
           row.endsAt ??
           addDays(row.startsAt, PERIOD_DAYS[row.package.billingPeriod]),
-        pppoeUsername: null,
+        pppoeUsername: row.pppoeUsername ?? null,
         customer: {
           id: row.customerId,
           name: row.customer.name,

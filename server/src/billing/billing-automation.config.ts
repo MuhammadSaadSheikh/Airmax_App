@@ -49,7 +49,13 @@ export function loadBillingAutomationConfig(
       1440,
     ),
     invoiceLeadDays: wholeNumber(config, 'BILLING_INVOICE_LEAD_DAYS', 5, 0, 60),
-    paymentTermsDays: wholeNumber(config, 'BILLING_PAYMENT_TERMS_DAYS', 7, 0, 60),
+    paymentTermsDays: wholeNumber(
+      config,
+      'BILLING_PAYMENT_TERMS_DAYS',
+      7,
+      0,
+      60,
+    ),
     suspensionEnabled: flag(config, 'BILLING_SUSPENSION_ENABLED'),
     suspensionGraceDays: wholeNumber(
       config,

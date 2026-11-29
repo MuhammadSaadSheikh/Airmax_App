@@ -4,6 +4,7 @@ import { MIKROTIK_PROVIDER } from './mikrotik.interface';
 import { MikroTikRestProvider } from './mikrotik.provider';
 import { MikroTikService } from './mikrotik.service';
 import { NetworkService } from './network.service';
+import { SubscriptionNetworkSync } from './subscription-network-sync.service';
 @Module({
   providers: [
     MikroTikConfig,
@@ -11,7 +12,8 @@ import { NetworkService } from './network.service';
     { provide: MIKROTIK_PROVIDER, useExisting: MikroTikRestProvider },
     MikroTikService,
     NetworkService,
+    SubscriptionNetworkSync,
   ],
-  exports: [NetworkService],
+  exports: [NetworkService, SubscriptionNetworkSync],
 })
 export class MikroTikModule {}

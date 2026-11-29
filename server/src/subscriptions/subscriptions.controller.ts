@@ -20,6 +20,7 @@ import {
   ChangeSubscriptionPackageDto,
   CancelSubscriptionDto,
   CreateSubscriptionDto,
+  LinkNetworkAccountDto,
 } from './dto/subscription.dto';
 import { SubscriptionsService } from './subscriptions.service';
 import { Audited } from '../common/audit/audit';
@@ -74,6 +75,20 @@ export class SubscriptionsController {
     @CurrentUser() actor: AuthUser,
   ) {
     return this.subscriptions.suspendSubscription(id, actor);
+  }
+  @Patch(':id/network')
+  @Roles(Role.ADMIN)
+  @Audited('SUBSCRIPTION_NETWORK_LINKED', 'SUBSCRIPTION')
+  linkNetwork(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() input: LinkNetworkAccountDto,
+    @CurrentUser() actor: AuthUser,
+  ) {
+    return this.subscriptions.linkNetworkAccount(
+      id,
+      input.pppoeUsername,
+      actor,
+    );
   }
 }
 

@@ -31,6 +31,9 @@ export type Subscription = {
   status: string;
   startsAt: string;
   endsAt: string | null;
+  pppoeUsername?: string | null;
+  /** Last state the router confirmed; null until the first sync. */
+  routerEnabled?: boolean | null;
 };
 export type Payment = {
   id: string;

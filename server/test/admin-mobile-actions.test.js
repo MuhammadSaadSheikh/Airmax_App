@@ -24,6 +24,13 @@ const {
   SubscriptionsService,
 } = require('../dist/subscriptions/subscriptions.service.js');
 
+const noSync = {
+  sync: async () => 'no_account',
+  syncInvoice: async () => 'no_account',
+  syncPayment: async () => 'no_account',
+};
+const noNetwork = { setUserAccess: async () => undefined };
+
 const now = new Date('2026-11-01T00:00:00.000Z');
 const admin = { sub: '10000000-0000-4000-8000-000000000001', role: Role.ADMIN };
 
@@ -215,14 +222,15 @@ function subscriptionRepository(status) {
     findById: async () => record,
     async update(id, data) {
       this.updates.push(data);
-      return { ...record, status: data.status };
+      record.status = data.status;
+      return { ...record };
     },
   };
 }
 
 test('only an admin can suspend, and only an active subscription', async () => {
   const active = subscriptionRepository(SubscriptionStatus.ACTIVE);
-  const service = new SubscriptionsService(active);
+  const service = new SubscriptionsService(active, noSync, noNetwork);
   await assert.rejects(
     service.suspendSubscription('id', { ...admin, role: Role.CUSTOMER }),
     { status: 403 },
@@ -230,6 +238,8 @@ test('only an admin can suspend, and only an active subscription', async () => {
   await assert.rejects(
     new SubscriptionsService(
       subscriptionRepository(SubscriptionStatus.PENDING),
+      noSync,
+      noNetwork,
     ).suspendSubscription('id', admin),
     { status: 409 },
   );

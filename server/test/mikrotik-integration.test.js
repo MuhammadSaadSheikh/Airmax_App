@@ -333,20 +333,38 @@ test('NetworkService enforces admin access and facade supports every provider op
   }
   assert.equal(calls, methods.length);
 });
-test('MikroTik module loads offline, exports only NetworkService and exposes no controllers', async () => {
+test('MikroTik module loads offline, exports only its services and exposes no controllers', async () => {
   const { Module } = require('@nestjs/common');
   const { NestFactory } = require('@nestjs/core');
   const {
     MikroTikModule,
   } = require('../dist/integrations/mikrotik/mikrotik.module');
+  const {
+    SubscriptionNetworkSync,
+  } = require('../dist/integrations/mikrotik/subscription-network-sync.service');
   assert.deepEqual(Reflect.getMetadata('exports', MikroTikModule), [
     NetworkService,
+    SubscriptionNetworkSync,
   ]);
   assert.equal(Reflect.getMetadata('controllers', MikroTikModule), undefined);
+  // The app provides Prisma and Redis globally; stand-ins keep this offline.
+  const { Global } = require('@nestjs/common');
+  const { PrismaService } = require('../dist/prisma/prisma.service');
+  const { RedisService } = require('../dist/redis/redis.service');
+  class Infrastructure {}
+  Global()(Infrastructure);
+  Module({
+    providers: [
+      { provide: PrismaService, useValue: {} },
+      { provide: RedisService, useValue: {} },
+    ],
+    exports: [PrismaService, RedisService],
+  })(Infrastructure);
   class Root {}
   Module({
     imports: [
       ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
+      Infrastructure,
       MikroTikModule,
     ],
   })(Root);

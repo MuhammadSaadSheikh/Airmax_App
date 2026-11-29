@@ -22,6 +22,7 @@ import {
   RefundPaymentDto,
 } from './dto/payment.dto';
 import { ExternalPaymentService } from '../integrations/external/external-payment.service';
+import { SubscriptionNetworkSync } from '../integrations/mikrotik/subscription-network-sync.service';
 import { PaymentsRepository } from './payments.repository';
 
 @Injectable()
@@ -29,6 +30,7 @@ export class PaymentsService {
   constructor(
     private readonly payments: PaymentsRepository,
     private readonly checkout: ExternalPaymentService,
+    private readonly networkSync: SubscriptionNetworkSync,
   ) {}
 
   async initiatePayment(
@@ -128,6 +130,7 @@ export class PaymentsService {
       if (result.kind === 'invoice_changed') {
         throw new ConflictException('Invoice is no longer payable');
       }
+      await this.startService(result.payment);
       return new PaymentResponseDto(result.payment);
     } catch (error) {
       this.rethrowUniqueConflict(error);
@@ -184,6 +187,7 @@ export class PaymentsService {
         );
       if (result.kind === 'idempotent')
         this.assertSameRequest(result.payment, input);
+      else await this.startService(result.payment);
       return new PaymentResponseDto(result.payment);
     } catch (error) {
       this.rethrowUniqueConflict(error);
@@ -230,6 +234,13 @@ export class PaymentsService {
     });
     if (!refunded) throw new ConflictException('Payment changed concurrently');
     return new PaymentResponseDto(refunded);
+  }
+
+  // A settled invoice may have just activated its subscription: open the
+  // customer's router account now rather than at the next reconcile.
+  private async startService(payment: PaymentRecord) {
+    if (payment.status === PaymentStatus.SUCCESS)
+      await this.networkSync.syncInvoice(payment.invoiceId);
   }
 
   private async findPayment(id: string) {

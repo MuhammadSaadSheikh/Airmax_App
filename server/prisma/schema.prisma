@@ -209,6 +209,8 @@ model Subscription {
   endsAt        DateTime?             @db.Timestamptz(3)
   cancelledAt   DateTime?             @db.Timestamptz(3)
   pppoeUsername String?               @unique
+  /// Access last confirmed on the router: null until the first sync.
+  routerEnabled Boolean?
   customer      Customer              @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   package       Package               @relation(fields: [packageId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   history       SubscriptionHistory[]

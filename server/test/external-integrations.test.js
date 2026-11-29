@@ -29,6 +29,13 @@ const {
 } = require('../dist/integrations/external/email-otp.service');
 const { Prisma } = require('@prisma/client');
 const { randomUUID } = require('node:crypto');
+
+const noSync = {
+  sync: async () => 'no_account',
+  syncInvoice: async () => 'no_account',
+  syncPayment: async () => 'no_account',
+};
+const noNetwork = { setUserAccess: async () => undefined };
 const configuration = values => new ExternalConfig(new ConfigService(values));
 const stripeConfig = () =>
   configuration({
@@ -325,6 +332,7 @@ function webhookFixture() {
           state.notices.push({ customerId, title: notice.title });
         },
       },
+      noSync,
     ),
   };
 }

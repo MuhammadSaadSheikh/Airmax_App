@@ -5,6 +5,9 @@ const { test } = require('node:test');
 const { ConfigService } = require('@nestjs/config');
 const { Prisma } = require('@prisma/client');
 const {
+  SubscriptionNetworkSync,
+} = require('../dist/integrations/mikrotik/subscription-network-sync.service.js');
+const {
   AUTOMATION_SUSPENDED,
   BillingAutomationService,
   addBillingPeriod,
@@ -102,6 +105,9 @@ function harness({
       },
     },
     subscription: {
+      findUnique: async ({ where }) =>
+        state.subscriptions.find(item => item.id === where.id) ?? null,
+      updateMany: (...args) => tx.subscription.updateMany(...args),
       findMany: async ({ where, skip }) => {
         if (skip) return [];
         return state.subscriptions
@@ -135,7 +141,7 @@ function harness({
     },
   };
   const network = {
-    setUserEnabledForBilling: async (username, enabled) => {
+    setUserAccess: async (username, enabled) => {
       if (networkError) throw networkError;
       state.network.push({ username, enabled });
     },
@@ -149,7 +155,12 @@ function harness({
     prisma,
     redis,
     notifications,
-    network,
+    new SubscriptionNetworkSync(
+      prisma,
+      network,
+      redis,
+      new ConfigService({ ROUTER_SYNC_INTERVAL_MINUTES: '0' }),
+    ),
     new ConfigService(values),
   );
   return { service, state, redis };

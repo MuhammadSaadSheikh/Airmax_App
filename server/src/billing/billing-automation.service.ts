@@ -14,8 +14,7 @@ import {
   SubscriptionStatus,
 } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { MikroTikError } from '../integrations/mikrotik/mikrotik.error';
-import { NetworkService } from '../integrations/mikrotik/network.service';
+import { SubscriptionNetworkSync } from '../integrations/mikrotik/subscription-network-sync.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -96,7 +95,7 @@ export class BillingAutomationService
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly notifications: NotificationsService,
-    private readonly network: NetworkService,
+    private readonly networkSync: SubscriptionNetworkSync,
     config: ConfigService,
   ) {
     this.settings = loadBillingAutomationConfig(config);
@@ -306,7 +305,7 @@ export class BillingAutomationService
           },
         },
       },
-      select: { id: true, customerId: true, pppoeUsername: true },
+      select: { id: true, customerId: true },
       take: PAGE,
     });
     for (const subscription of overdue) {
@@ -318,7 +317,7 @@ export class BillingAutomationService
       );
       if (!changed) continue;
       count += 1;
-      await this.provision(subscription.pppoeUsername, false, summary);
+      await this.provision(subscription.id, summary);
       await this.notifications.notifyCustomerSafely(subscription.customerId, {
         kind: 'service',
         title: 'Service suspended',
@@ -345,7 +344,6 @@ export class BillingAutomationService
       select: {
         id: true,
         customerId: true,
-        pppoeUsername: true,
         history: {
           orderBy: { occurredAt: 'desc' },
           take: 1,
@@ -367,7 +365,7 @@ export class BillingAutomationService
       );
       if (!changed) continue;
       count += 1;
-      await this.provision(subscription.pppoeUsername, true, summary);
+      await this.provision(subscription.id, summary);
       await this.notifications.notifyCustomerSafely(subscription.customerId, {
         kind: 'service',
         title: 'Service restored',
@@ -404,19 +402,10 @@ export class BillingAutomationService
     });
   }
 
-  // The database is the billing record; a router failure is logged and counted.
-  private async provision(
-    username: string | null,
-    enabled: boolean,
-    summary: BillingRunSummary,
-  ) {
-    if (!username) return;
-    try {
-      await this.network.setUserEnabledForBilling(username, enabled);
-    } catch (error) {
-      if (error instanceof MikroTikError && error.code === 'NOT_CONFIGURED')
-        return;
+  // The database is the billing record; a router failure is counted here and
+  // retried by the router reconcile.
+  private async provision(subscriptionId: string, summary: BillingRunSummary) {
+    if ((await this.networkSync.sync(subscriptionId)) === 'failed')
       summary.provisioningFailures += 1;
-    }
   }
 }

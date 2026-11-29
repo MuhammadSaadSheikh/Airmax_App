@@ -13,6 +13,7 @@ import {
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ExternalConfig } from './external.config';
+import { SubscriptionNetworkSync } from '../mikrotik/subscription-network-sync.service';
 import {
   PAYMENT_PROVIDER,
   type PaymentProvider,
@@ -26,6 +27,7 @@ export class WebhookService {
     private readonly config: ExternalConfig,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
     private readonly notifications: NotificationsService,
+    private readonly networkSync: SubscriptionNetworkSync,
   ) {}
   async process(body: Buffer, signature: string) {
     if (
@@ -66,6 +68,8 @@ export class WebhookService {
     const result = applied.outcome;
     if (result === 'applied' && applied.customerId)
       await this.notifyCustomer(applied.customerId, state);
+    if (result === 'applied' && state === 'SUCCESS')
+      await this.networkSync.syncPayment(verified.paymentId);
     if (result === 'duplicate_payment' && applied.customerId)
       await this.notifications.notifyCustomerSafely(applied.customerId, {
         kind: 'billing',

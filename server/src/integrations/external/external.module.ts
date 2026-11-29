@@ -1,5 +1,6 @@
 import { EmailOtpService } from './email-otp.service';
 import { Module } from '@nestjs/common';
+import { MikroTikModule } from '../mikrotik/mikrotik.module';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { OTP_DELIVERY_PROVIDER } from '../../common/security/otp-delivery.provider';
@@ -33,6 +34,7 @@ import {
   ExternalWebhookController,
 } from './external.controller';
 @Module({
+  imports: [MikroTikModule],
   controllers: [
     ExternalPaymentController,
     CustomerCheckoutController,

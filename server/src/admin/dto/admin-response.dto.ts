@@ -129,6 +129,8 @@ export const adminSubscriptionSelect = {
   startsAt: true,
   endsAt: true,
   cancelledAt: true,
+  pppoeUsername: true,
+  routerEnabled: true,
   createdAt: true,
   updatedAt: true,
   customer: { select: { accountNumber: true, name: true } },
@@ -149,6 +151,8 @@ export class AdminSubscriptionResponseDto {
   readonly startsAt: Date;
   readonly endsAt: Date | null;
   readonly cancelledAt: Date | null;
+  readonly pppoeUsername: string | null;
+  readonly routerEnabled: boolean | null;
   readonly customer: AdminSubscriptionRecord['customer'];
   readonly package: {
     name: string;
@@ -167,6 +171,8 @@ export class AdminSubscriptionResponseDto {
     this.startsAt = record.startsAt;
     this.endsAt = record.endsAt;
     this.cancelledAt = record.cancelledAt;
+    this.pppoeUsername = record.pppoeUsername;
+    this.routerEnabled = record.routerEnabled;
     this.customer = record.customer;
     this.package = {
       ...record.package,
