@@ -29,7 +29,31 @@ import type {
 } from './subscriptions.models';
 
 // Admin screens show one page; the API caps a page at 100 rows.
-const PAGE = 'limit=100';
+// Lists follow the API's cursor pages; the cap keeps a phone from pulling an
+// unbounded table (searching customers goes to the server instead).
+export const LIST_PAGE_SIZE = 100;
+export const LIST_MAX_ROWS = 2000;
+
+export async function fetchAllPages<T>(path: string): Promise<T[]> {
+  const rows: T[] = [];
+  let cursor: string | null | undefined;
+  do {
+    let next: string | null | undefined = null;
+    const separator = path.includes('?') ? '&' : '?';
+    const page = await apiRequest<T[]>(
+      `${path}${separator}limit=${LIST_PAGE_SIZE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+      {},
+      {
+        onResponseMeta: meta => {
+          next = meta.nextCursor;
+        },
+      },
+    );
+    rows.push(...page);
+    cursor = next;
+  } while (cursor && rows.length < LIST_MAX_ROWS);
+  return rows;
+}
 
 type BillingPeriod = 'MONTHLY' | 'QUARTERLY' | 'SEMI_ANNUAL' | 'ANNUAL';
 
@@ -378,9 +402,9 @@ const LIVE = new Set<ApiSubscriptionStatus>(['PENDING', 'ACTIVE', 'SUSPENDED']);
 export const liveAdmin = {
   // Customers
   async listCustomers(search: string): Promise<AdminCustomerListItem[]> {
-    const query = search ? `&search=${encodeURIComponent(search)}` : '';
-    const rows = await apiRequest<ServerCustomer[]>(
-      `/admin/customers?${PAGE}${query}`,
+    const query = search ? `?search=${encodeURIComponent(search)}` : '';
+    const rows = await fetchAllPages<ServerCustomer>(
+      `/admin/customers${query}`,
     );
     return rows.map(row => mapCustomerListItem(customerListDto(row)));
   },
@@ -466,7 +490,7 @@ export const liveAdmin = {
 
   // Packages
   async listPackages(): Promise<AdminPackage[]> {
-    const rows = await apiRequest<ServerPackage[]>(`/admin/packages?${PAGE}`);
+    const rows = await fetchAllPages<ServerPackage>('/admin/packages');
     return rows.map(toPackage);
   },
 
@@ -502,8 +526,8 @@ export const liveAdmin = {
 
   // Subscriptions
   async listSubscriptions(): Promise<AdminSubscription[]> {
-    const rows = await apiRequest<
-      (Omit<ServerSubscription, 'package' | 'history'> & {
+    const rows = await fetchAllPages<
+      Omit<ServerSubscription, 'package' | 'history'> & {
         customer: { name: string; accountNumber: string };
         package: {
           name: string;
@@ -511,8 +535,8 @@ export const liveAdmin = {
           price: string;
           billingPeriod: BillingPeriod;
         };
-      })[]
-    >(`/admin/subscriptions?${PAGE}`);
+      }
+    >('/admin/subscriptions');
     return rows.map(row =>
       mapSubscription({
         id: row.id,
@@ -600,7 +624,7 @@ export const liveAdmin = {
 
   // Billing
   async listInvoices(): Promise<AdminInvoice[]> {
-    const rows = await apiRequest<ServerInvoice[]>(`/admin/invoices?${PAGE}`);
+    const rows = await fetchAllPages<ServerInvoice>('/admin/invoices');
     return rows.map(row => toInvoice(row));
   },
 
@@ -621,7 +645,7 @@ export const liveAdmin = {
   },
 
   async listPayments(): Promise<AdminPayment[]> {
-    const rows = await apiRequest<ServerPayment[]>(`/admin/payments?${PAGE}`);
+    const rows = await fetchAllPages<ServerPayment>('/admin/payments');
     return rows.map(row =>
       mapPayment(
         paymentDto(row, {

@@ -4,6 +4,7 @@ export type ApiEnvironment =
 export type ApiResponseMeta = {
   requestId: string;
   generatedAt?: string;
+  pagination?: { nextCursor: string | null };
 };
 
 export type ApiErrorItem = {
@@ -27,6 +28,8 @@ export type ApiErrorResponse = {
 export type ApiRequestMetadata = {
   requestId: string;
   generatedAt?: string;
+  /** Cursor for the next page of a list; null on the last page. */
+  nextCursor?: string | null;
   status: number;
 };
 
