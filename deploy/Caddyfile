@@ -1,0 +1,15 @@
+# Caddy gets and renews the HTTPS certificates by itself (Let's Encrypt).
+# Both names must point (DNS A record) at this VPS before the first start.
+{
+	email {$ACME_EMAIL}
+}
+
+api.{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:4000
+}
+
+admin.{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy admin:3000
+}
