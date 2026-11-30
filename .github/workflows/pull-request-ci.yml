@@ -146,6 +146,10 @@ jobs:
     name: iOS simulator build
     runs-on: macos-15-intel
     timeout-minutes: 45
+    env:
+      # Firebase iOS SDK 13 needs Swift tools 6.2 (Xcode 26); the image's
+      # default Xcode 16.4 ships Swift 6.1. Same build as local development.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - name: Check out source without persisted credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
