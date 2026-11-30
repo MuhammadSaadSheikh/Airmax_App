@@ -145,7 +145,7 @@ jobs:
   ios:
     name: iOS simulator build
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       # Firebase iOS SDK 13 needs Swift tools 6.2 (Xcode 26); the image's
       # default Xcode 16.4 ships Swift 6.1. Same build as local development.
@@ -185,6 +185,8 @@ jobs:
       - name: Report Xcode toolchain
         run: xcodebuild -version
 
+      # A generic simulator destination builds arm64 and x86_64; the Intel
+      # runner only needs its own architecture, which halves the build time.
       - name: Build unsigned iOS simulator application
         run: >-
           xcodebuild
@@ -193,5 +195,7 @@ jobs:
           -configuration Debug
           -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
+          ARCHS=x86_64
+          ONLY_ACTIVE_ARCH=YES
           CODE_SIGNING_ALLOWED=NO
           build
