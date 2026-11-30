@@ -170,8 +170,13 @@ jobs:
       - name: Install Ruby dependencies from lockfile
         run: bundle install --jobs 4 --retry 3
 
-      - name: Install iOS pods without changing the lockfile
-        run: bundle exec pod install --project-directory=ios --deployment
+      # Not --deployment: React Native's prebuilt pods embed the machine's
+      # cache path in their checksums. The script still fails on any other
+      # lockfile change.
+      - name: Install iOS pods and verify the lockfile
+        run: |
+          bundle exec pod install --project-directory=ios
+          node scripts/ci/verify-podfile-lock.js
 
       - name: Report Xcode toolchain
         run: xcodebuild -version
