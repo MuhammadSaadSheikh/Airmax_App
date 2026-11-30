@@ -34,6 +34,13 @@ const {
 } = require('../dist/payments/payments.controller.js');
 const { PaymentsService } = require('../dist/payments/payments.service.js');
 
+const noSync = {
+  sync: async () => 'no_account',
+  syncInvoice: async () => 'no_account',
+  syncPayment: async () => 'no_account',
+};
+const noNetwork = { setUserAccess: async () => undefined };
+
 const userId = '10000000-0000-4000-8000-000000000001';
 const otherUserId = '10000000-0000-4000-8000-000000000002';
 const adminId = '10000000-0000-4000-8000-000000000003';
@@ -226,7 +233,7 @@ test('initiation DTO accepts no client financial authority', async () => {
 
 test('customer initiation derives amount from invoice and is idempotent', async () => {
   const repository = new FakeCustomerPaymentsRepository();
-  const service = new PaymentsService(repository);
+  const service = new PaymentsService(repository, undefined, noSync);
   const input = {
     invoiceId,
     paymentMethod: 'wallet',
@@ -271,6 +278,8 @@ test('customer initiation derives amount from invoice and is idempotent', async 
 test('initiation rejects missing customers, foreign invoices, and invalid subscription ownership', async () => {
   const missingCustomer = new PaymentsService(
     new FakeCustomerPaymentsRepository({ users: [] }),
+    undefined,
+    noSync,
   );
   await assert.rejects(
     () =>
@@ -284,7 +293,7 @@ test('initiation rejects missing customers, foreign invoices, and invalid subscr
 
   const repository = new FakeCustomerPaymentsRepository();
   repository.users.push(otherUserId);
-  const service = new PaymentsService(repository);
+  const service = new PaymentsService(repository, undefined, noSync);
   await assert.rejects(
     () =>
       service.initiatePayment(
@@ -311,6 +320,8 @@ test('cancelled and already-paid invoices cannot be initiated', async () => {
   for (const status of [InvoiceStatus.CANCELLED, InvoiceStatus.PAID]) {
     const service = new PaymentsService(
       new FakeCustomerPaymentsRepository({ invoices: [invoice({ status })] }),
+      undefined,
+      noSync,
     );
     await assert.rejects(
       () =>
@@ -326,7 +337,7 @@ test('cancelled and already-paid invoices cannot be initiated', async () => {
 
 test('successful confirmation appends history and atomically marks invoice paid', async () => {
   const repository = new FakeCustomerPaymentsRepository();
-  const service = new PaymentsService(repository);
+  const service = new PaymentsService(repository, undefined, noSync);
   const initiated = await service.initiatePayment(
     { invoiceId, paymentMethod: 'wallet' },
     'success-key',
@@ -367,7 +378,7 @@ test('successful confirmation appends history and atomically marks invoice paid'
 
 test('failed confirmation preserves invoice and permits a new valid attempt', async () => {
   const repository = new FakeCustomerPaymentsRepository();
-  const service = new PaymentsService(repository);
+  const service = new PaymentsService(repository, undefined, noSync);
   const initiated = await service.initiatePayment(
     { invoiceId, paymentMethod: 'card' },
     'failed-key',
@@ -408,7 +419,7 @@ test('failed confirmation preserves invoice and permits a new valid attempt', as
 
 test('customers cannot confirm outcomes, view foreign payments, or use admin recording route', async () => {
   const repository = new FakeCustomerPaymentsRepository();
-  const service = new PaymentsService(repository);
+  const service = new PaymentsService(repository, undefined, noSync);
   const initiated = await service.initiatePayment(
     { invoiceId, paymentMethod: 'wallet' },
     'security-key',

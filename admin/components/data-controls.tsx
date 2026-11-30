@@ -9,6 +9,8 @@ export function useCursor() {
         ? () => setCursors(values => values.slice(0, -1))
         : undefined,
     next: (cursor: string) => setCursors(values => [...values, cursor]),
+    /** Back to the first page, e.g. when the search term changes. */
+    reset: () => setCursors(['']),
   };
 }
 export function Pagination({
@@ -25,14 +27,14 @@ export function Pagination({
       <button
         disabled={!previous || disabled}
         onClick={previous}
-        className="text-[#00c8ff] disabled:opacity-40"
+        className="text-blue-600 disabled:opacity-40"
       >
         Previous
       </button>
       <button
         disabled={!next || disabled}
         onClick={next}
-        className="text-[#00c8ff] disabled:opacity-40"
+        className="text-blue-600 disabled:opacity-40"
       >
         Next
       </button>
@@ -40,6 +42,8 @@ export function Pagination({
   );
 }
 export const fieldClass =
-  'mt-2 w-full rounded-xl border border-[#20365e] bg-[#050b1e] p-3';
+  'mt-2 w-full rounded-xl border border-slate-200 bg-white p-3';
 export const buttonClass =
-  'rounded-xl bg-[#00c8ff] px-4 py-3 font-bold text-[#050b1e] disabled:opacity-40';
+  'rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-40';
+export const linkButtonClass =
+  'font-bold text-blue-600 hover:text-blue-700 disabled:opacity-40';

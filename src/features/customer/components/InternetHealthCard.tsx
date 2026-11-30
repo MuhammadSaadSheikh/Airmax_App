@@ -47,6 +47,7 @@ function InternetHealthCardComponent({ network }: InternetHealthCardProps) {
           <StatusBadge
             label={network.connectionStatus}
             tone={online ? 'success' : 'danger'}
+            onAccent
           />
         </View>
 

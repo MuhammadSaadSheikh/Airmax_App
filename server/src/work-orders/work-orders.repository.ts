@@ -38,7 +38,7 @@ export class WorkOrdersRepository {
     notes?: string,
   ) {
     return this.prisma.$transaction(async transaction => {
-      await transaction.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id}, 0))`;
+      await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id}, 0))`;
       const current = await transaction.workOrder.findUnique({
         where: { id },
         include: { complaint: true, assignment: true },

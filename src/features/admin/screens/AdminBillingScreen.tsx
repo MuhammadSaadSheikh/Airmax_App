@@ -108,11 +108,6 @@ export default function AdminBillingScreen() {
         subtitle="Invoices, collections and payment controls"
         showBack
       />
-      {environment.useMockApi ? (
-        <View style={styles.notice}>
-          <BillingMockNotice />
-        </View>
-      ) : null}
       {invoicesQuery.isPending || summaryQuery.isPending ? (
         <InvoiceListSkeleton />
       ) : invoicesQuery.isError || summaryQuery.isError ? (
@@ -123,16 +118,25 @@ export default function AdminBillingScreen() {
         />
       ) : (
         <>
-          <BillingSummaryGrid summary={summaryQuery.data} />
-          <BillingFilterBar
-            search={search}
-            invoiceStatus={invoiceStatus}
-            paymentStatus={paymentStatus}
-            onSearchChange={setSearch}
-            onInvoiceStatusChange={setInvoiceStatus}
-            onPaymentStatusChange={setPaymentStatus}
-          />
           <FlatList
+            ListHeaderComponent={
+              <View style={styles.listHeader}>
+                {environment.useMockApi ? (
+                  <View style={styles.notice}>
+                    <BillingMockNotice />
+                  </View>
+                ) : null}
+                <BillingSummaryGrid summary={summaryQuery.data} />
+                <BillingFilterBar
+                  search={search}
+                  invoiceStatus={invoiceStatus}
+                  paymentStatus={paymentStatus}
+                  onSearchChange={setSearch}
+                  onInvoiceStatusChange={setInvoiceStatus}
+                  onPaymentStatusChange={setPaymentStatus}
+                />
+              </View>
+            }
             style={styles.list}
             data={filteredInvoices}
             keyExtractor={item => item.id}
@@ -167,6 +171,7 @@ function ListSeparator() {
 }
 
 const styles = StyleSheet.create({
+  listHeader: { gap: spacing.md, marginBottom: spacing.md },
   screen: { flex: 1 },
   notice: { marginBottom: spacing.lg },
   list: { flex: 1 },

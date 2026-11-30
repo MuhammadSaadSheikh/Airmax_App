@@ -19,10 +19,20 @@ function requiredString(value: unknown, field: string): string {
   return value;
 }
 
+// The API tags each notification with data.kind (billing, complaint, service).
+function notificationType(data: unknown): Notification['type'] {
+  const kind =
+    data && typeof data === 'object' ? (data as { kind?: unknown }).kind : null;
+  if (kind === 'billing') return 'billing';
+  if (kind === 'complaint') return 'support';
+  if (kind === 'service') return 'network';
+  return 'general';
+}
+
 export function mapNotificationDto(dto: NotificationDto): Notification {
   return {
     id: requiredString(dto.id, 'id'),
-    type: 'general',
+    type: notificationType(dto.data),
     title: requiredString(dto.title, 'title'),
     message: requiredString(dto.message, 'message'),
     createdAt: requiredString(dto.createdAt, 'createdAt'),
@@ -37,7 +47,7 @@ function unsupported(feature: string): never {
 }
 
 export const liveNotificationService: NotificationService = {
-  supportsMarkAllAsRead: false,
+  supportsMarkAllAsRead: true,
   supportsPreferences: false,
 
   async getNotifications() {
@@ -60,7 +70,7 @@ export const liveNotificationService: NotificationService = {
   },
 
   async markAllAsRead() {
-    unsupported('Mark all as read');
+    await apiRequest<void>('/notifications/read-all', { method: 'PATCH' });
   },
 
   async getPreferences() {

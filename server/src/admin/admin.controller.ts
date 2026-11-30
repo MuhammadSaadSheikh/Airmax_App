@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -24,6 +25,20 @@ import {
   UpdatePackageDto,
 } from '../packages/dto/package.dto';
 import { AdminService } from './admin.service';
+import {
+  AdminAuditQueryDto,
+  AdminCustomerQueryDto,
+  AdminInvoiceQueryDto,
+} from './dto/admin-audit-query.dto';
+import {
+  AdminCreateCustomerDto,
+  AdminUpdateCustomerDto,
+} from './dto/admin-customer.dto';
+import { Audited } from '../common/audit/audit';
+import {
+  complaintUpdated,
+  NotifyCustomer,
+} from '../notifications/notify-customer';
 
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -32,8 +47,33 @@ export class AdminController {
   constructor(private readonly admin: AdminService) {}
 
   @Get('customers')
-  listCustomers(@Query() query: CursorPageQueryDto) {
+  listCustomers(@Query() query: AdminCustomerQueryDto) {
     return this.admin.listCustomers(query);
+  }
+
+  @Post('customers')
+  @Audited('CUSTOMER_CREATED', 'CUSTOMER')
+  createCustomer(@Body() input: AdminCreateCustomerDto) {
+    return this.admin.createCustomer(input);
+  }
+
+  @Patch('customers/:id')
+  @Audited('CUSTOMER_UPDATED', 'CUSTOMER')
+  updateCustomer(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() input: AdminUpdateCustomerDto,
+  ) {
+    return this.admin.updateCustomer(id, input);
+  }
+
+  @Get('invoices')
+  listInvoices(@Query() query: AdminInvoiceQueryDto) {
+    return this.admin.listInvoices(query);
+  }
+
+  @Get('billing/summary')
+  billingSummary() {
+    return this.admin.billingSummary();
   }
 
   @Get('customers/:id')
@@ -47,11 +87,13 @@ export class AdminController {
   }
 
   @Post('packages')
+  @Audited('PACKAGE_CREATED', 'PACKAGE')
   createPackage(@Body() input: CreatePackageDto) {
     return this.admin.createPackage(input);
   }
 
   @Patch('packages/:id')
+  @Audited('PACKAGE_UPDATED', 'PACKAGE')
   updatePackage(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: UpdatePackageDto,
@@ -83,6 +125,8 @@ export class AdminController {
   }
 
   @Patch('complaints/:id/status')
+  @Audited('COMPLAINT_STATUS_CHANGED', 'COMPLAINT')
+  @NotifyCustomer(complaintUpdated)
   updateComplaintStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: UpdateComplaintStatusDto,
@@ -92,7 +136,23 @@ export class AdminController {
   }
 
   @Get('audit')
-  listAudit(@Query() query: CursorPageQueryDto) {
+  listAudit(@Query() query: AdminAuditQueryDto) {
     return this.admin.listAudit(query);
+  }
+
+  @Get('audit/recent')
+  recentAudit() {
+    return this.admin.recentAudit();
+  }
+
+  @Get('audit/entity/:entityType/:entityId')
+  entityAudit(
+    @Param('entityType') entityType: string,
+    @Param('entityId') entityId: string,
+  ) {
+    if (!/^[A-Z][A-Z_]{0,63}$/.test(entityType) || entityId.length > 64) {
+      throw new BadRequestException('Invalid audit entity');
+    }
+    return this.admin.entityAudit(entityType, entityId);
   }
 }

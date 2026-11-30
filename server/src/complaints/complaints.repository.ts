@@ -1,3 +1,7 @@
+import {
+  type OptionalPage,
+  pageArgs,
+} from '../common/pagination/optional-page';
 import { Injectable } from '@nestjs/common';
 import {
   ComplaintHistoryType,
@@ -45,11 +49,11 @@ export class ComplaintsRepository {
     });
   }
 
-  findByCustomerId(customerId: string) {
+  findByCustomerId(customerId: string, page: OptionalPage = null) {
     return this.prisma.complaint.findMany({
       where: { customerId },
       include: complaintInclude,
-      orderBy: { createdAt: 'desc' },
+      ...pageArgs(page),
     });
   }
 
@@ -114,8 +118,8 @@ export class ComplaintsRepository {
       throw new Error('assignedById is required for new assignments');
     }
     return this.prisma.$transaction(async transaction => {
-      await transaction.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${complaintId}, 0))`;
-      await transaction.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${technicianId}, 1))`;
+      await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${complaintId}, 0))`;
+      await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${technicianId}, 1))`;
       const complaint = await transaction.complaint.findUnique({
         where: { id: complaintId },
         include: {

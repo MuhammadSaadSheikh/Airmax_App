@@ -6,10 +6,14 @@ export async function api<T>(
   const response = await fetch(`/api/backend${path}`, {
     ...init,
     cache: 'no-store',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      ...(init?.headers as Record<string, string> | undefined),
+      'Content-Type': 'application/json',
+    },
   });
   const body = await response.json();
-  if (response.status === 401 || response.status === 403) {
+  // 403 can be a business rule refusal; only a lost session needs sign-in.
+  if (response.status === 401) {
     window.location.assign('/login');
     throw new Error('Administrator sign-in required');
   }

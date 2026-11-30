@@ -1,6 +1,11 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+// Push notifications need the Firebase config (gitignored). Without it the
+// app still builds and runs; it just never registers for push.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -89,7 +94,9 @@ android {
 
     namespace "com.airmax"
     defaultConfig {
-        applicationId "com.airmax"
+        // Plain `npx react-native run-android` launches this id, so it matches
+        // the developmentLive flavor. Each flavor sets its own final id below.
+        applicationId "com.airmax.dev"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
@@ -99,24 +106,24 @@ android {
     productFlavors {
         mock {
             dimension "environment"
-            applicationIdSuffix ".mock"
+            applicationId "com.airmax.mock"
             buildConfigField "String", "AIRMAX_ENV", '"mock"'
             manifestPlaceholders = [usesCleartextTraffic: "true"]
         }
         developmentLive {
             dimension "environment"
-            applicationIdSuffix ".dev"
             buildConfigField "String", "AIRMAX_ENV", '"development-live"'
             manifestPlaceholders = [usesCleartextTraffic: "true"]
         }
         staging {
             dimension "environment"
-            applicationIdSuffix ".staging"
+            applicationId "com.airmax.staging"
             buildConfigField "String", "AIRMAX_ENV", '"staging"'
             manifestPlaceholders = [usesCleartextTraffic: "false"]
         }
         production {
             dimension "environment"
+            applicationId "com.airmax"
             buildConfigField "String", "AIRMAX_ENV", '"production"'
             manifestPlaceholders = [usesCleartextTraffic: "false"]
         }
@@ -202,4 +209,12 @@ dependencies {
     } else {
         implementation jscFlavor
     }
+}
+
+// With product flavors there is no plain installDebug task, which is what
+// `npx react-native run-android` (no --mode) runs. Point it at local live dev.
+tasks.register("installDebug") {
+    group = "install"
+    description = "Installs the developmentLive debug build."
+    dependsOn "installDevelopmentLiveDebug"
 }

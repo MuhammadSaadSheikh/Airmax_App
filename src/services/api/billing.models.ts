@@ -1,7 +1,7 @@
 export type ApiInvoiceStatus =
   'GENERATED' | 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED';
 
-export type ApiPaymentStatus = 'SUCCESSFUL' | 'PENDING' | 'FAILED';
+export type ApiPaymentStatus = 'SUCCESSFUL' | 'PENDING' | 'FAILED' | 'REFUNDED';
 
 export type ApiPaymentMethod =
   'CASH' | 'CARD' | 'BANK_TRANSFER' | 'EASYPAISA' | 'JAZZCASH';
@@ -85,7 +85,7 @@ export type BillingSummaryDto = {
 export type InvoiceStatus =
   'generated' | 'pending' | 'paid' | 'overdue' | 'cancelled';
 
-export type PaymentStatus = 'successful' | 'pending' | 'failed';
+export type PaymentStatus = 'successful' | 'pending' | 'failed' | 'refunded';
 
 export type PaymentMethod =
   'cash' | 'card' | 'bank_transfer' | 'easypaisa' | 'jazzcash';

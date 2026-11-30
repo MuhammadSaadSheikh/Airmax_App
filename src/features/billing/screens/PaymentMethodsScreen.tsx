@@ -15,12 +15,14 @@ import {
 import { PaymentMethodCard } from '@/features/billing/components';
 import { useCustomerNavigation } from '@/navigation';
 import {
+  PaymentCancelledError,
+  PaymentSheetFailedError,
   useCurrentBill,
   useInitiatePayment,
   usePaymentMethods,
 } from '@/services/billing';
 import { useCustomerProfile } from '@/services/customer/customerQueries';
-import { colors, money, spacing, typography } from '@/theme';
+import { colors, formatDate, money, spacing, typography } from '@/theme';
 
 export default function PaymentMethodsScreen() {
   const navigation = useCustomerNavigation();
@@ -103,9 +105,9 @@ export default function PaymentMethodsScreen() {
           {money(billQuery.data.summary.currentAmount)}
         </AppText>
         <View style={styles.billLine}>
-          <AppText style={styles.billText}>{billQuery.data.invoice.id}</AppText>
+          <AppText style={styles.billText}>{billQuery.data.invoice.invoiceNumber}</AppText>
           <AppText style={styles.billText}>
-            Due {billQuery.data.summary.dueDate}
+            Due {formatDate(billQuery.data.summary.dueDate)}
           </AppText>
         </View>
       </Surface>
@@ -135,13 +137,17 @@ export default function PaymentMethodsScreen() {
           size={20}
         />
         <AppText style={styles.securityText}>
-          Payment details are masked and never stored by AIRMAX. Biometric
-          approval can be added when gateway integration is enabled.
+          Card details are entered in the payment provider&apos;s secure sheet
+          and are never stored by AIRMAX.
         </AppText>
       </View>
       {mutation.isError ? (
         <AppText accessibilityLiveRegion="assertive" style={styles.error}>
-          Payment could not be initiated. Please try again.
+          {mutation.error instanceof PaymentCancelledError
+            ? 'Payment cancelled. You have not been charged.'
+            : mutation.error instanceof PaymentSheetFailedError
+              ? mutation.error.message
+              : 'Payment could not be initiated. Please try again.'}
         </AppText>
       ) : null}
       <PrimaryButton

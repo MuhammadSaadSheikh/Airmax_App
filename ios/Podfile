@@ -1,3 +1,8 @@
+# Resolve the Stripe iOS SDK through CocoaPods rather than Swift Package
+# Manager, so it is pinned by Podfile.lock like the other pods.
+# Deprecated by Stripe: revisit before upgrading @stripe/stripe-react-native.
+$StripeDisableSPM = true
+
 # Resolve react_native_pods.rb with node to allow for hoisting
 require Pod::Executable.execute_command('node', ['-p',
   'require.resolve(
@@ -8,7 +13,10 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
-linkage = ENV['USE_FRAMEWORKS']
+# React Native Firebase 27 resolves Firebase 13 through Swift Package Manager,
+# which only links correctly with dynamic frameworks (static gives duplicate
+# Firebase symbols). See https://rnfirebase.io/ios-spm
+linkage = ENV['USE_FRAMEWORKS'] || 'dynamic'
 if linkage != nil
   Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
   use_frameworks! :linkage => linkage.to_sym
@@ -30,5 +38,15 @@ target 'Airmax' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # react-native-linear-gradient 2.8.3 declares only React-Core, which has no
+    # binary with React Native's prebuilt core; as a dynamic framework it must
+    # link React itself or its RCTView/RCTViewManager symbols are undefined.
+    installer.pods_project.targets.each do |target|
+      next unless target.name == 'BVLinearGradient'
+      target.build_configurations.each do |build|
+        build.build_settings['OTHER_LDFLAGS'] = ['$(inherited)', '-framework', 'React']
+      end
+    end
   end
 end

@@ -121,9 +121,19 @@ describe('Phase 4.4B production authentication service', () => {
 
   it('requests an OTP and preserves its challenge binding', async () => {
     mockApiRequest.mockResolvedValue({ challengeId: 'challenge-id' });
+    // A response without a channel means the code went by SMS.
     await expect(liveAuthService.requestOtp('+923001234567')).resolves.toEqual({
       challengeId: 'challenge-id',
+      channel: 'sms',
     });
+    mockApiRequest.mockResolvedValueOnce({
+      challengeId: 'challenge-id',
+      channel: 'email',
+    });
+    await expect(
+      liveAuthService.requestOtp('+923001234567'),
+    ).resolves.toMatchObject({ channel: 'email' });
+    mockApiRequest.mockResolvedValue({ challengeId: 'challenge-id' });
     expect(mockApiRequest).toHaveBeenCalledWith(
       '/auth/otp',
       expect.objectContaining({

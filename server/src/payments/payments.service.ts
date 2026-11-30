@@ -21,11 +21,17 @@ import {
   PaymentResponseDto,
   RefundPaymentDto,
 } from './dto/payment.dto';
+import { ExternalPaymentService } from '../integrations/external/external-payment.service';
+import { SubscriptionNetworkSync } from '../integrations/mikrotik/subscription-network-sync.service';
 import { PaymentsRepository } from './payments.repository';
 
 @Injectable()
 export class PaymentsService {
-  constructor(private readonly payments: PaymentsRepository) {}
+  constructor(
+    private readonly payments: PaymentsRepository,
+    private readonly checkout: ExternalPaymentService,
+    private readonly networkSync: SubscriptionNetworkSync,
+  ) {}
 
   async initiatePayment(
     input: InitiatePaymentDto,
@@ -124,6 +130,7 @@ export class PaymentsService {
       if (result.kind === 'invoice_changed') {
         throw new ConflictException('Invoice is no longer payable');
       }
+      await this.startService(result.payment);
       return new PaymentResponseDto(result.payment);
     } catch (error) {
       this.rethrowUniqueConflict(error);
@@ -153,6 +160,9 @@ export class PaymentsService {
         'Failed payment requires a safe failure reason',
       );
     }
+    // Close the customer's open card checkout first, or they could pay twice.
+    if (input.status === PaymentStatus.SUCCESS)
+      await this.checkout.releaseCheckout(invoice.id);
     try {
       const result = await this.payments.recordPayment({
         invoiceId: invoice.id,
@@ -171,8 +181,13 @@ export class PaymentsService {
         throw new NotFoundException('Invoice not found');
       if (result.kind === 'invoice_changed')
         throw new ConflictException('Invoice changed concurrently');
+      if (result.kind === 'checkout_active')
+        throw new ConflictException(
+          'The customer started a card payment for this invoice. Try again in a few minutes.',
+        );
       if (result.kind === 'idempotent')
         this.assertSameRequest(result.payment, input);
+      else await this.startService(result.payment);
       return new PaymentResponseDto(result.payment);
     } catch (error) {
       this.rethrowUniqueConflict(error);
@@ -200,14 +215,32 @@ export class PaymentsService {
     if (payment.status !== PaymentStatus.SUCCESS) {
       throw new ConflictException('Only successful payments can be refunded');
     }
+    // Recording a provider payment as refunded here would not return the money.
+    if (
+      payment.externalReference ||
+      payment.attempts.some(attempt => attempt.provider === 'stripe')
+    ) {
+      throw new ConflictException(
+        'Provider payments must be refunded through the provider refund endpoint',
+      );
+    }
     const refunded = await this.payments.refund({
       id,
+      invoiceId: payment.invoiceId,
+      actorId: actor.sub,
       expectedStatus: payment.status,
       reason: input.reason,
       providerReference: input.providerReference,
     });
     if (!refunded) throw new ConflictException('Payment changed concurrently');
     return new PaymentResponseDto(refunded);
+  }
+
+  // A settled invoice may have just activated its subscription: open the
+  // customer's router account now rather than at the next reconcile.
+  private async startService(payment: PaymentRecord) {
+    if (payment.status === PaymentStatus.SUCCESS)
+      await this.networkSync.syncInvoice(payment.invoiceId);
   }
 
   private async findPayment(id: string) {

@@ -1,7 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
-import { AppHeader, AppScreen, EmptyState, ErrorState } from '@/components';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import {
+  AppHeader,
+  AppIcon,
+  AppScreen,
+  EmptyState,
+  ErrorState,
+} from '@/components';
 import {
   CustomerFilterBar,
   CustomerListItem,
@@ -14,7 +20,7 @@ import type {
   CustomerStatusFilter,
 } from '@/services/api/customers.models';
 import { queryKeys } from '@/services/query';
-import { spacing } from '@/theme';
+import { animation, colors, radius, spacing } from '@/theme';
 
 export default function CustomersScreen() {
   const navigation = useAdminNavigation();
@@ -56,15 +62,18 @@ export default function CustomersScreen() {
     <AppScreen scroll={false} contentContainerStyle={styles.screen}>
       <AppHeader
         title="Customer operations"
-        subtitle="Read-only account and connection directory"
+        subtitle="Accounts, connections and service status"
+        action={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add customer"
+            onPress={() => navigation.navigate('CustomerCreate')}
+            style={({ pressed }) => [styles.add, pressed && styles.pressed]}
+          >
+            <AppIcon name="add" color={colors.textOnAccent} size={25} />
+          </Pressable>
+        }
       />
-      <CustomerFilterBar
-        search={search}
-        status={status}
-        onSearchChange={setSearch}
-        onStatusChange={setStatus}
-      />
-
       {customersQuery.isPending ? (
         <CustomerListSkeleton />
       ) : customersQuery.isError ? (
@@ -75,6 +84,16 @@ export default function CustomersScreen() {
         />
       ) : (
         <FlatList
+          ListHeaderComponent={
+            <View style={styles.listHeader}>
+              <CustomerFilterBar
+                search={search}
+                status={status}
+                onSearchChange={setSearch}
+                onStatusChange={setStatus}
+              />
+            </View>
+          }
           style={styles.flatList}
           data={customers}
           keyExtractor={item => item.id}
@@ -108,7 +127,17 @@ function ListSeparator() {
 }
 
 const styles = StyleSheet.create({
+  listHeader: { gap: spacing.md, marginBottom: spacing.md },
   screen: { flex: 1 },
+  add: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { opacity: animation.opacity.pressed },
   flatList: { flex: 1 },
   list: { paddingBottom: spacing.huge },
   emptyList: { flexGrow: 1 },

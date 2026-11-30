@@ -76,10 +76,6 @@ export default function AdminPackagesScreen() {
           </Pressable>
         }
       />
-      <View style={styles.notice}>
-        <PackageMockNotice />
-      </View>
-
       {packagesQuery.isPending ? (
         <PackageListSkeleton />
       ) : packagesQuery.isError ? (
@@ -90,14 +86,21 @@ export default function AdminPackagesScreen() {
         />
       ) : (
         <>
-          <PackageSummaryGrid packages={packages} />
-          <PackageFilterBar
-            search={search}
-            status={status}
-            onSearchChange={setSearch}
-            onStatusChange={setStatus}
-          />
           <FlatList
+            ListHeaderComponent={
+              <View style={styles.listHeader}>
+                <View style={styles.notice}>
+                  <PackageMockNotice />
+                </View>
+                <PackageSummaryGrid packages={packages} />
+                <PackageFilterBar
+                  search={search}
+                  status={status}
+                  onSearchChange={setSearch}
+                  onStatusChange={setStatus}
+                />
+              </View>
+            }
             style={styles.list}
             data={filteredPackages}
             keyExtractor={item => item.id}
@@ -132,6 +135,7 @@ function ListSeparator() {
 }
 
 const styles = StyleSheet.create({
+  listHeader: { gap: spacing.md, marginBottom: spacing.md },
   screen: { flex: 1 },
   notice: { marginBottom: spacing.lg },
   list: { flex: 1 },

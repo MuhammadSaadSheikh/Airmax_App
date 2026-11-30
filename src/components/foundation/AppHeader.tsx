@@ -19,7 +19,13 @@ export function AppHeader({
   showBack,
 }: AppHeaderProps) {
   const navigation = useNavigation();
-  const canGoBack = showBack ?? navigation.canGoBack();
+  // Tab roots (Home, Billing, ...) never show back: canGoBack() is true there
+  // after switching tabs, and going "back" would only jump between tabs.
+  const isTabRoot = navigation.getState()?.type === 'tab';
+  const canGoBack = showBack ?? (!isTabRoot && navigation.canGoBack());
+  const goBack = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+  };
 
   return (
     <View style={styles.header}>
@@ -28,7 +34,7 @@ export function AppHeader({
           accessibilityRole="button"
           accessibilityLabel="Go back"
           hitSlop={8}
-          onPress={() => navigation.goBack()}
+          onPress={goBack}
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}
         >
           <AppIcon name="arrow-back" size={23} />

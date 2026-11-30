@@ -15,6 +15,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:status": "prisma migrate status",
     "prisma:seed": "prisma db seed",
+    "admin:bootstrap": "node scripts/bootstrap-admin.js",
     "runtime:smoke": "node scripts/runtime-smoke.js",
     "db:deploy:preflight": "node scripts/database/preflight.js",
     "db:deploy:safe": "node scripts/database/safe-deploy.js",
@@ -22,7 +23,7 @@
     "db:backup:evidence:validate": "node scripts/database/validate-backup-evidence.js",
     "test:database": "node --test test/database-schema.test.js",
     "test": "npm run build && node --test test/*.test.js",
-    "ci:check": "npm run typecheck && npm run lint && npm run format:check && npm run prisma:validate && npm run prisma:generate && npm test"
+    "ci:check": "npm run prisma:validate && npm run prisma:generate && npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1127.0",
@@ -32,7 +33,7 @@
     "@nestjs/core": "^11.1.11",
     "@nestjs/jwt": "^11.0.2",
     "@nestjs/passport": "^11.0.5",
-    "@nestjs/platform-express": "^11.1.11",
+    "@nestjs/platform-express": "^11.2.10",
     "@nestjs/platform-socket.io": "^11.2.3",
     "@nestjs/throttler": "^6.5.0",
     "@nestjs/websockets": "^11.1.11",
@@ -62,5 +63,9 @@
     "node": ">=24.15.0 <25",
     "npm": ">=11.12.1 <12"
   },
-  "packageManager": "npm@11.12.1"
+  "packageManager": "npm@11.12.1",
+  "overrides": {
+    "engine.io": "6.6.11",
+    "object-inspect": "1.13.4"
+  }
 }

@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import { Children, isValidElement, type PropsWithChildren } from 'react';
 import {
   ScrollView,
   type ScrollViewProps,
@@ -11,7 +11,9 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import { colors } from '@/theme';
+import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import { animation, colors } from '@/theme';
+import { AppHeader } from './AppHeader';
 import { getScreenMetrics } from '@/utils/responsive';
 
 type AppScreenProps = PropsWithChildren<{
@@ -37,29 +39,55 @@ export function AppScreen({
     paddingBottom: metrics.bottomPadding,
   };
 
+  // A leading AppHeader stays pinned above the scrolling content, so the back
+  // button and title are always reachable.
+  const items = Children.toArray(children);
+  const first = items[0];
+  const header =
+    isValidElement(first) && first.type === AppHeader ? first : null;
+  const body = header ? items.slice(1) : items;
+  const headerStyle: ViewStyle = {
+    width: '100%',
+    maxWidth: metrics.maxWidth,
+    alignSelf: 'center',
+    paddingHorizontal: metrics.horizontalPadding,
+  };
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+      {header ? <View style={headerStyle}>{header}</View> : null}
       {scroll ? (
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps={keyboardShouldPersistTaps}
           automaticallyAdjustKeyboardInsets
-          contentContainerStyle={[
-            styles.content,
-            responsiveStyle,
-            contentContainerStyle,
-          ]}
+          contentContainerStyle={[styles.content, responsiveStyle]}
         >
-          {children}
+          {/* Screen styles (gap, padding) apply to the animated wrapper. */}
+          <Animated.View
+            entering={screenEntering}
+            style={[styles.content, contentContainerStyle]}
+          >
+            {body}
+          </Animated.View>
         </ScrollView>
       ) : (
-        <View style={[styles.content, responsiveStyle, contentContainerStyle]}>
-          {children}
-        </View>
+        <Animated.View
+          entering={screenEntering}
+          style={[styles.content, responsiveStyle, contentContainerStyle]}
+        >
+          {body}
+        </Animated.View>
       )}
     </SafeAreaView>
   );
 }
+
+// One gentle slide-up as each screen opens; skipped when the OS reduces motion.
+const screenEntering = FadeInDown.duration(animation.duration.normal)
+  .springify()
+  .damping(animation.spring.gentle.damping)
+  .reduceMotion(ReduceMotion.System);
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },

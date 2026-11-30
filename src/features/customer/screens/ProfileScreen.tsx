@@ -11,7 +11,7 @@ import {
   Screen,
   ui,
 } from '@/components';
-import { colors } from '@/theme';
+import { colors, formatDate } from '@/theme';
 import { useAuthStore } from '@/store/auth.store';
 import { useCustomerProfile } from '@/services/customer';
 export default function Profile() {
@@ -78,7 +78,11 @@ export default function Profile() {
         <Row
           icon="calendar-outline"
           title="Installed"
-          subtitle={customer.installationDate ?? 'Not available'}
+          subtitle={
+            customer.installationDate
+              ? formatDate(customer.installationDate)
+              : 'Not available'
+          }
         />
       </Card>
       <Text style={ui.sectionTitle}>Settings</Text>
@@ -87,18 +91,6 @@ export default function Profile() {
           icon="notifications-outline"
           title="Notifications"
           onPress={() => navigation.navigate('Notifications')}
-        />
-        <View style={ui.divider} />
-        <Row
-          icon="shield-checkmark-outline"
-          title="Privacy & security"
-          onPress={() => {}}
-        />
-        <View style={ui.divider} />
-        <Row
-          icon="document-text-outline"
-          title="Terms of service"
-          onPress={() => {}}
         />
       </Card>
       <Button

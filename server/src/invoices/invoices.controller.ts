@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
@@ -16,12 +17,19 @@ import {
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
 import {
   CancelInvoiceDto,
   CreateInvoiceDto,
   UpdateInvoiceStatusDto,
 } from './dto/invoice.dto';
 import { InvoicesService } from './invoices.service';
+import { Audited, byStatus } from '../common/audit/audit';
+import {
+  invoiceIssued,
+  invoiceStatusChanged,
+  NotifyCustomer,
+} from '../notifications/notify-customer';
 
 @Controller('invoices')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -35,11 +43,15 @@ export class InvoicesController {
   }
   @Post()
   @Roles(Role.ADMIN)
+  @Audited('INVOICE_GENERATED', 'INVOICE')
+  @NotifyCustomer(invoiceIssued)
   create(@Body() input: CreateInvoiceDto, @CurrentUser() actor: AuthUser) {
     return this.invoices.createInvoice(input, actor);
   }
   @Patch(':id/cancel')
   @Roles(Role.ADMIN)
+  @Audited('INVOICE_CANCELLED', 'INVOICE')
+  @NotifyCustomer(invoiceStatusChanged)
   cancel(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: CancelInvoiceDto,
@@ -49,6 +61,14 @@ export class InvoicesController {
   }
   @Patch(':id/status')
   @Roles(Role.ADMIN)
+  @Audited(
+    byStatus(
+      { PAID: 'INVOICE_MARKED_PAID', CANCELLED: 'INVOICE_CANCELLED' },
+      'INVOICE_STATUS_CHANGED',
+    ),
+    'INVOICE',
+  )
+  @NotifyCustomer(invoiceStatusChanged)
   updateStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: UpdateInvoiceStatusDto,
@@ -66,7 +86,8 @@ export class CustomerInvoicesController {
   list(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @CurrentUser() actor: AuthUser,
+    @Query() query: CursorPageQueryDto,
   ) {
-    return this.invoices.getCustomerInvoices(id, actor);
+    return this.invoices.getCustomerInvoices(id, actor, query);
   }
 }

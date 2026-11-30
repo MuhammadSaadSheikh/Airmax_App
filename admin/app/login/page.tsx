@@ -30,7 +30,7 @@ export default function Login() {
   return (
     <main className="grid min-h-screen place-items-center p-5">
       <form onSubmit={submit} className="panel w-full max-w-md p-8">
-        <p className="text-sm font-black tracking-[.3em] text-[#00c8ff]">
+        <p className="text-sm font-black tracking-[.3em] text-blue-600">
           AIRMAX
         </p>
         <h1 className="mt-5 text-3xl font-black">Admin sign in</h1>
@@ -42,7 +42,7 @@ export default function Login() {
           <input
             autoComplete="username"
             required
-            className="mt-2 w-full rounded-xl border border-[#20365e] bg-[#050b1e] p-4"
+            className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-4"
             value={identifier}
             onChange={event => setIdentifier(event.target.value)}
           />
@@ -53,19 +53,19 @@ export default function Login() {
             autoComplete="current-password"
             required
             type="password"
-            className="mt-2 w-full rounded-xl border border-[#20365e] bg-[#050b1e] p-4"
+            className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-4"
             value={password}
             onChange={event => setPassword(event.target.value)}
           />
         </label>
         {error && (
-          <p role="alert" className="mt-3 text-sm text-rose-400">
+          <p role="alert" className="mt-3 text-sm text-rose-600">
             {error}
           </p>
         )}
         <button
           disabled={busy}
-          className="mt-6 w-full rounded-xl bg-[#00c8ff] p-4 font-black text-[#050b1e] disabled:opacity-40"
+          className="mt-6 w-full rounded-xl bg-blue-600 p-4 font-black text-white disabled:opacity-40"
         >
           {busy ? 'Signing in…' : 'Sign in'}
         </button>

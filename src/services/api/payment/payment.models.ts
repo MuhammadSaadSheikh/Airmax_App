@@ -36,6 +36,30 @@ export type InitiatePaymentInput = {
   metadata?: Record<string, unknown>;
 };
 
+export type CheckoutConfigDto =
+  | { enabled: false }
+  | {
+      enabled: true;
+      provider: 'stripe';
+      publishableKey: string;
+      currency: string;
+      merchantDisplayName: string;
+    };
+
+export type CheckoutSessionDto = {
+  paymentId: string;
+  invoiceId: string;
+  clientSecret: string;
+  publishableKey: string;
+  currency: string;
+  merchantDisplayName: string;
+};
+
+export interface CheckoutApiService {
+  getCheckoutConfig(): Promise<CheckoutConfigDto>;
+  startInvoiceCheckout(invoiceId: string): Promise<CheckoutSessionDto>;
+}
+
 export interface PaymentApiService {
   initiatePayment(input: InitiatePaymentInput): Promise<Payment>;
   getPaymentById(id: string): Promise<Payment | undefined>;

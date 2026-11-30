@@ -24,6 +24,7 @@ export function NotificationFilter({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      style={styles.row}
       contentContainerStyle={styles.filters}
       accessibilityRole="tablist"
     >
@@ -52,6 +53,8 @@ export function NotificationFilter({
 }
 
 const styles = StyleSheet.create({
+  // Without this a horizontal ScrollView in a flex column grows to fill it.
+  row: { flexGrow: 0 },
   filters: { gap: spacing.sm, paddingVertical: spacing.xs },
   filter: {
     minHeight: 42,
@@ -66,9 +69,9 @@ const styles = StyleSheet.create({
   },
   selected: {
     borderColor: colors.primary,
-    backgroundColor: colors.surfaceAccent,
+    backgroundColor: colors.primary,
   },
   label: { ...typography.label, color: colors.muted },
-  selectedLabel: { color: colors.primary },
+  selectedLabel: { color: colors.textOnAccent },
   pressed: { opacity: animation.opacity.pressed },
 });

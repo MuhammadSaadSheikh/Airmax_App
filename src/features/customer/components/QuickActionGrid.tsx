@@ -1,7 +1,16 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInUp, ReduceMotion } from 'react-native-reanimated';
 import { AppIcon, AppText, type AppIconName } from '@/components';
-import { animation, colors, radius, spacing, typography } from '@/theme';
+import {
+  animation,
+  colors,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from '@/theme';
+import { AnimatedPressable } from '@/utils/animations';
 
 export interface QuickAction {
   id: string;
@@ -10,25 +19,43 @@ export interface QuickAction {
   onPress: () => void;
 }
 
+// Each tile gets its own tint so actions are recognisable at a glance.
+const TONES = [
+  { tile: colors.tintBlue, icon: colors.primary },
+  { tile: colors.tintAmber, icon: colors.warning },
+  { tile: colors.tintPurple, icon: colors.purple },
+  { tile: colors.tintGreen, icon: colors.success },
+] as const;
+
 function QuickActionGridComponent({ actions }: { actions: QuickAction[] }) {
   return (
     <View accessibilityRole="toolbar" style={styles.grid}>
-      {actions.map(action => (
-        <Pressable
-          key={action.id}
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-          onPress={action.onPress}
-          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-        >
-          <View style={styles.icon}>
-            <AppIcon name={action.icon} color={colors.primary} size={23} />
-          </View>
-          <AppText numberOfLines={2} style={styles.label}>
-            {action.label}
-          </AppText>
-        </Pressable>
-      ))}
+      {actions.map((action, index) => {
+        const tone = TONES[index % TONES.length]!;
+        return (
+          <Animated.View
+            key={action.id}
+            style={styles.cell}
+            entering={FadeInUp.delay(index * animation.duration.instant)
+              .springify()
+              .reduceMotion(ReduceMotion.System)}
+          >
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel={action.label}
+              onPress={action.onPress}
+              style={styles.action}
+            >
+              <View style={[styles.icon, { backgroundColor: tone.tile }]}>
+                <AppIcon name={action.icon} color={tone.icon} size={24} />
+              </View>
+              <AppText numberOfLines={2} style={styles.label}>
+                {action.label}
+              </AppText>
+            </AnimatedPressable>
+          </Animated.View>
+        );
+      })}
     </View>
   );
 }
@@ -36,34 +63,28 @@ function QuickActionGridComponent({ actions }: { actions: QuickAction[] }) {
 export const QuickActionGrid = memo(QuickActionGridComponent);
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  grid: { flexDirection: 'row', gap: spacing.sm },
+  cell: { flex: 1 },
   action: {
-    width: '31.5%',
-    minHeight: spacing.huge * 3,
     alignItems: 'center',
-    justifyContent: 'center',
     gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.xl,
     backgroundColor: colors.surface,
-  },
-  pressed: {
-    opacity: animation.opacity.pressed,
-    backgroundColor: colors.surfaceInteractive,
+    ...shadows.subtle,
   },
   icon: {
     width: spacing.huge + spacing.md,
     height: spacing.huge + spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceAccent,
+    borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
     ...typography.small,
-    color: colors.textSecondary,
+    color: colors.text,
+    fontFamily: typography.label.fontFamily,
     textAlign: 'center',
   },
 });

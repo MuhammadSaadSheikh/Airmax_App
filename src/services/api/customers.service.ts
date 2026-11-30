@@ -1,5 +1,6 @@
 import { environment } from '@/config/environment';
-import { apiRequest, mockDelay } from './client';
+import { liveAdmin } from './admin.live';
+import { mockDelay } from './client';
 import {
   mapCustomerDetail,
   mapCustomerListItem,
@@ -16,7 +17,6 @@ import type {
   CreateCustomerInput,
   CustomerDetailDto,
   CustomerListFilters,
-  CustomerListItemDto,
   CustomerPackageOption,
   SuspendCustomerInput,
   UpdateCustomerInformationInput,
@@ -24,12 +24,6 @@ import type {
 
 function normalizedSearch(search?: string): string {
   return search?.trim() ?? '';
-}
-
-function assertMockActionsEnabled() {
-  if (!environment.useMockApi) {
-    throw new Error('Customer actions are unavailable outside mock mode');
-  }
 }
 
 function hydrateCustomer(customer: CustomerDetailDto): CustomerDetailDto {
@@ -65,11 +59,27 @@ function synchronizeSubscriptionCustomer(customer: CustomerDetailDto) {
   });
 }
 
+// Customer status drives access; the live subscription follows it.
+async function liveCustomerStatus(
+  customerId: string,
+  status: 'ACTIVE' | 'SUSPENDED',
+): Promise<AdminCustomerDetail> {
+  const live = await liveAdmin.liveSubscription(customerId);
+  if (status === 'ACTIVE' && !live)
+    throw new Error('Select a package before activating this customer');
+  await liveAdmin.setCustomerStatus(customerId, status);
+  if (live && status === 'ACTIVE' && live.status !== 'ACTIVE')
+    await liveAdmin.subscriptionAction(live.id, 'activate');
+  if (live && status === 'SUSPENDED' && live.status === 'ACTIVE')
+    await liveAdmin.subscriptionAction(live.id, 'suspend');
+  return liveAdmin.customerDetail(customerId);
+}
+
 export const customersService = {
   async createCustomer(
     input: CreateCustomerInput,
   ): Promise<AdminCustomerDetail> {
-    assertMockActionsEnabled();
+    if (!environment.useMockApi) return liveAdmin.createCustomer(input);
     await mockDelay(500);
     return mapCustomerDetail(
       hydrateCustomer(mockCustomerRepository.create(input)),
@@ -95,11 +105,7 @@ export const customersService = {
         .map(mapCustomerListItem);
     }
 
-    const query = search ? `?search=${encodeURIComponent(search)}` : '';
-    const response = await apiRequest<CustomerListItemDto[]>(`/users${query}`);
-    return response
-      .filter(customer => customer.role === 'CUSTOMER')
-      .map(mapCustomerListItem);
+    return liveAdmin.listCustomers(search);
   },
 
   async getById(id: string): Promise<AdminCustomerDetail> {
@@ -110,15 +116,14 @@ export const customersService = {
       return mapCustomerDetail(hydrateCustomer(customer));
     }
 
-    const response = await apiRequest<CustomerDetailDto>(
-      `/users/${encodeURIComponent(id)}`,
-    );
-    if (response.role !== 'CUSTOMER') throw new Error('Customer not found');
-    return mapCustomerDetail(response);
+    return liveAdmin.customerDetail(id);
   },
 
   async listPackageOptions(): Promise<CustomerPackageOption[]> {
-    assertMockActionsEnabled();
+    if (!environment.useMockApi)
+      return (await liveAdmin.listPackages())
+        .filter(item => item.status === 'active')
+        .map(item => ({ ...item }));
     await mockDelay();
     return mockPackageRepository
       .list()
@@ -127,7 +132,8 @@ export const customersService = {
   },
 
   async activateCustomer(customerId: string): Promise<AdminCustomerDetail> {
-    assertMockActionsEnabled();
+    if (!environment.useMockApi)
+      return liveCustomerStatus(customerId, 'ACTIVE');
     await mockDelay(500);
     const subscription =
       mockSubscriptionRepository.getByCustomerId(customerId)[0];
@@ -144,7 +150,8 @@ export const customersService = {
   async suspendCustomer(
     input: SuspendCustomerInput,
   ): Promise<AdminCustomerDetail> {
-    assertMockActionsEnabled();
+    if (!environment.useMockApi)
+      return liveCustomerStatus(input.customerId, 'SUSPENDED');
     await mockDelay(500);
     const subscription = mockSubscriptionRepository.getByCustomerId(
       input.customerId,
@@ -160,7 +167,10 @@ export const customersService = {
   async changePackage(
     input: ChangeCustomerPackageInput,
   ): Promise<AdminCustomerDetail> {
-    assertMockActionsEnabled();
+    if (!environment.useMockApi) {
+      await liveAdmin.assignPackage(input.customerId, input.packageId);
+      return liveAdmin.customerDetail(input.customerId);
+    }
     await subscriptionsService.assignCustomerPackage(input);
     const customer = mockCustomerRepository.getById(input.customerId);
     if (!customer) throw new Error('Customer not found');
@@ -170,7 +180,7 @@ export const customersService = {
   async updateCustomerInformation(
     input: UpdateCustomerInformationInput,
   ): Promise<AdminCustomerDetail> {
-    assertMockActionsEnabled();
+    if (!environment.useMockApi) return liveAdmin.updateCustomer(input);
     await mockDelay(500);
     const customer = mockCustomerRepository.updateInformation(input);
     synchronizeSubscriptionCustomer(customer);

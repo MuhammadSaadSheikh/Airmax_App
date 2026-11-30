@@ -79,7 +79,7 @@ export const mockAuthService: AuthenticationService = {
     await mockDelay();
     const challengeId = `mock-challenge-${++challengeCounter}`;
     activeChallenges.set(challengeId, phone);
-    return { challengeId };
+    return { challengeId, channel: 'sms' as const };
   },
 
   async verifyOtp(

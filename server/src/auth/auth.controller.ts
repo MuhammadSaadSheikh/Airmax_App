@@ -1,12 +1,5 @@
-import {
-  Body,
-  Controller,
-  HttpCode,
-  HttpStatus,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   AUTH_RATE_LIMITS,
   AUTH_THROTTLER_NAME,
@@ -21,8 +14,8 @@ import {
   RegisterDto,
 } from './dto/auth.dto';
 
+// Rate limits are enforced by the global ThrottlerGuard (app.module.ts).
 @Controller('auth')
-@UseGuards(ThrottlerGuard)
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 

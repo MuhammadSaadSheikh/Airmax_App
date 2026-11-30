@@ -5,6 +5,8 @@ const { createHash } = require('node:crypto');
 const { test } = require('node:test');
 const { ValidationPipe } = require('@nestjs/common');
 const { GUARDS_METADATA } = require('@nestjs/common/constants');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { Reflector } = require('@nestjs/core');
 const { ThrottlerGuard } = require('@nestjs/throttler');
 const { Role, UserStatus } = require('@prisma/client');
@@ -257,8 +259,18 @@ async function issueOtp(fixture, user) {
 }
 
 test('authentication endpoints have active per-route throttling', () => {
-  const guards = Reflect.getMetadata(GUARDS_METADATA, AuthController);
-  assert.ok(guards.includes(ThrottlerGuard));
+  // ThrottlerGuard is registered globally rather than per controller, so a
+  // request is counted once per throttler.
+  const {
+    GLOBAL_THROTTLER_GUARD,
+  } = require('../dist/common/security/throttling');
+  const { APP_GUARD } = require('@nestjs/core');
+  assert.equal(GLOBAL_THROTTLER_GUARD.provide, APP_GUARD);
+  assert.equal(GLOBAL_THROTTLER_GUARD.useClass, ThrottlerGuard);
+  assert.match(
+    readFileSync(join(__dirname, '../src/app.module.ts'), 'utf8'),
+    /providers: \[GLOBAL_THROTTLER_GUARD\]/,
+  );
   const routes = {
     register: AUTH_RATE_LIMITS.register,
     login: AUTH_RATE_LIMITS.login,
@@ -531,7 +543,12 @@ test('JWT guard validates issuer, audience, and access token type', async () => 
   const wrongIssuer = await sign(claims, 'attacker');
   const wrongAudience = await sign(claims, securityValues.JWT_ISSUER, 'other');
   const wrongType = await sign({ ...claims, tokenType: 'refresh' });
-  const guard = new JwtAuthGuard(jwt, config);
+  const states = new Map([
+    ['user-1', { role: Role.CUSTOMER, status: 'ACTIVE' }],
+  ]);
+  const guard = new JwtAuthGuard(jwt, config, {
+    get: async id => states.get(id) ?? null,
+  });
   const contextFor = token => {
     const request = { headers: { authorization: `Bearer ${token}` } };
     return {
@@ -543,6 +560,22 @@ test('JWT guard validates issuer, audience, and access token type', async () => 
   await assert.rejects(() => guard.canActivate(contextFor(wrongIssuer)));
   await assert.rejects(() => guard.canActivate(contextFor(wrongAudience)));
   await assert.rejects(() => guard.canActivate(contextFor(wrongType)));
+
+  // The live account state wins over the claims in a still-valid token.
+  states.set('user-1', { role: Role.ADMIN, status: 'ACTIVE' });
+  const promoted = contextFor(valid);
+  await guard.canActivate(promoted);
+  assert.equal(promoted.request.user.role, Role.ADMIN);
+  states.set('user-1', { role: Role.CUSTOMER, status: 'SUSPENDED' });
+  await assert.rejects(
+    () => guard.canActivate(contextFor(valid)),
+    /Account is not active/,
+  );
+  states.delete('user-1');
+  await assert.rejects(
+    () => guard.canActivate(contextFor(valid)),
+    /Account is not active/,
+  );
 });
 
 test('security configuration rejects missing, weak, and reused secrets', () => {

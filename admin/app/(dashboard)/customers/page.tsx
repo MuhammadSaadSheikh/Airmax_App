@@ -2,18 +2,25 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ResourcePage } from '@/components/resource-page';
-import { fieldClass, Pagination, useCursor } from '@/components/data-controls';
+import {
+  buttonClass,
+  fieldClass,
+  Pagination,
+  useCursor,
+} from '@/components/data-controls';
 import { useApi } from '@/lib/use-api';
 import type { Customer } from '@/lib/models';
 export default function Page() {
   const page = useCursor();
-  const state = useApi<Customer[]>('/admin/customers' + page.query);
   const [search, setSearch] = useState('');
-  const rows = (state.data ?? []).filter(row =>
-    `${row.name} ${row.accountNumber} ${row.connectionId ?? ''} ${row.phone}`
-      .toLowerCase()
-      .includes(search.toLowerCase()),
+  const [query, setQuery] = useState('');
+  // Search runs on the server across every customer, not just this page.
+  const state = useApi<Customer[]>(
+    '/admin/customers' +
+      page.query +
+      (query ? `&search=${encodeURIComponent(query)}` : ''),
   );
+  const rows = state.data ?? [];
   return (
     <>
       <ResourcePage
@@ -23,7 +30,7 @@ export default function Page() {
         rows={rows.map(row => [
           <Link
             key={row.id}
-            className="text-[#00c8ff]"
+            className="text-blue-600"
             href={`/customers/${row.id}`}
           >
             {row.name}
@@ -36,14 +43,26 @@ export default function Page() {
         {...state}
         retry={state.reload}
       >
-        <label className="mb-5 block">
-          Search this page
-          <input
-            className={fieldClass}
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-          />
-        </label>
+        <form
+          className="mb-5 flex gap-3"
+          onSubmit={event => {
+            event.preventDefault();
+            page.reset();
+            setQuery(search.trim());
+          }}
+        >
+          <label className="block flex-1">
+            Search name, account, connection or phone
+            <input
+              id="customer-search"
+              className={fieldClass}
+              value={search}
+              maxLength={100}
+              onChange={event => setSearch(event.target.value)}
+            />
+          </label>
+          <button className={`${buttonClass} self-end`}>Search</button>
+        </form>
       </ResourcePage>
       <Pagination
         previous={page.previous}

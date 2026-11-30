@@ -12,6 +12,7 @@ import AdminSubscriptionsScreen from '@/features/admin/screens/AdminSubscription
 import ComplaintDetailScreen from '@/features/admin/screens/ComplaintDetailScreen';
 import CustomerDetailScreen from '@/features/admin/screens/CustomerDetailScreen';
 import CustomerEditScreen from '@/features/admin/screens/CustomerEditScreen';
+import CustomerFormScreen from '@/features/admin/screens/CustomerFormScreen';
 import CustomerPackageChangeScreen from '@/features/admin/screens/CustomerPackageChangeScreen';
 import CustomersScreen from '@/features/admin/screens/CustomersScreen';
 import PackageCreateScreen from '@/features/admin/screens/PackageCreateScreen';
@@ -91,6 +92,11 @@ export function AdminNavigator() {
         component={TechnicianReportScreen}
       />
       <Stack.Screen name="CustomerDetail" component={CustomerDetailScreen} />
+      <Stack.Screen
+        name="CustomerCreate"
+        component={CustomerFormScreen}
+        options={modalScreenOptions}
+      />
       <Stack.Screen
         name="CustomerEdit"
         component={CustomerEditScreen}

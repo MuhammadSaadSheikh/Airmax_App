@@ -1,7 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useMutation } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   AppHeader,
   AppScreen,
@@ -152,12 +152,7 @@ export default function DiagnosticsScreen({ navigation, route }: Props) {
             <SecondaryButton
               title="CONTACT SUPPORT"
               icon="chatbubble-ellipses-outline"
-              onPress={() =>
-                Alert.alert(
-                  'AIRMAX support',
-                  'Live support integration is ready for the support API.',
-                )
-              }
+              onPress={() => navigation.navigate('CreateComplaint')}
             />
           </View>
         </View>

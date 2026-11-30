@@ -22,6 +22,7 @@ import {
   WorkOrderActionDto,
 } from './dto/work-order.dto';
 import { WorkOrdersService } from './work-orders.service';
+import { Audited } from '../common/audit/audit';
 
 @Controller('work-orders')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -44,6 +45,7 @@ export class WorkOrdersController {
   }
 
   @Patch(':id/accept')
+  @Audited('WORK_ORDER_ACCEPTED', 'WORK_ORDER')
   accept(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: WorkOrderActionDto,
@@ -53,6 +55,7 @@ export class WorkOrdersController {
   }
 
   @Patch(':id/start')
+  @Audited('WORK_ORDER_STARTED', 'WORK_ORDER')
   start(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: WorkOrderActionDto,
@@ -62,6 +65,7 @@ export class WorkOrdersController {
   }
 
   @Patch(':id/complete')
+  @Audited('WORK_ORDER_COMPLETED', 'WORK_ORDER')
   complete(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: WorkOrderActionDto,
@@ -71,6 +75,7 @@ export class WorkOrdersController {
   }
 
   @Patch(':id/cancel')
+  @Audited('WORK_ORDER_CANCELLED', 'WORK_ORDER')
   cancel(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: WorkOrderActionDto,
@@ -80,6 +85,7 @@ export class WorkOrdersController {
   }
 
   @Patch(':id/status')
+  @Audited('WORK_ORDER_STATUS_CHANGED', 'WORK_ORDER')
   updateStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: UpdateWorkOrderStatusDto,

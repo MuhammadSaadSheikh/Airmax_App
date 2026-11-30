@@ -8,6 +8,9 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { invoiceInclude } from '../invoices/dto/invoice.dto';
+import { reopenInvoiceAfterRefund } from '../invoices/invoice-refund';
+import { CHECKOUT_PAYMENT_METHOD } from '../integrations/external/external-payment.service';
+import { activateSubscriptionAfterPayment } from '../subscriptions/subscription-activation';
 import { paymentInclude } from './dto/payment.dto';
 
 @Injectable()
@@ -215,6 +218,12 @@ export class PaymentsRepository {
             },
           },
         });
+        await activateSubscriptionAfterPayment(transaction, {
+          invoiceId: paymentReference.invoiceId,
+          paymentId: input.id,
+          actorId: input.actorId,
+          event: 'PAYMENT_CONFIRMED_ACTIVATED',
+        });
       }
       return {
         kind: 'confirmed' as const,
@@ -261,6 +270,16 @@ export class PaymentsRepository {
       }
       if (locked[0].status !== input.expectedInvoiceStatus) {
         return { kind: 'invoice_changed' as const };
+      }
+      if (input.status === PaymentStatus.SUCCESS) {
+        // The invoice lock serializes this with a customer starting checkout.
+        const open = await transaction.payment.findMany({
+          where: { invoiceId: input.invoiceId, status: PaymentStatus.PENDING },
+          select: { id: true, method: true },
+        });
+        if (open.some(item => item.method === CHECKOUT_PAYMENT_METHOD))
+          return { kind: 'checkout_active' as const };
+        await this.supersede(transaction, open, input.actorId);
       }
 
       const payment = await transaction.payment.create({
@@ -321,6 +340,12 @@ export class PaymentsRepository {
             },
           },
         });
+        await activateSubscriptionAfterPayment(transaction, {
+          invoiceId: input.invoiceId,
+          paymentId: payment.id,
+          actorId: input.actorId,
+          event: 'PAYMENT_RECORDED_ACTIVATED',
+        });
       }
       return { kind: 'created' as const, payment };
     });
@@ -328,6 +353,8 @@ export class PaymentsRepository {
 
   async refund(input: {
     id: string;
+    invoiceId: string;
+    actorId: string;
     expectedStatus: PaymentStatus;
     reason?: string;
     providerReference?: string;
@@ -346,11 +373,39 @@ export class PaymentsRepository {
           metadata: { event: 'REFUNDED', reason: input.reason },
         },
       });
+      await reopenInvoiceAfterRefund(transaction, {
+        invoiceId: input.invoiceId,
+        paymentId: input.id,
+        actorId: input.actorId,
+      });
       return transaction.payment.findUniqueOrThrow({
         where: { id: input.id },
         include: paymentInclude,
       });
     });
+  }
+
+  // A pending offline attempt (e.g. a promised bank transfer) cannot settle a
+  // paid invoice; close it so it is not mistaken for money still owed.
+  private async supersede(
+    transaction: Prisma.TransactionClient,
+    open: { id: string }[],
+    actorId: string,
+  ) {
+    for (const item of open) {
+      await transaction.payment.update({
+        where: { id: item.id },
+        data: { status: PaymentStatus.FAILED, processedAt: new Date() },
+      });
+      await transaction.paymentAttempt.create({
+        data: {
+          paymentId: item.id,
+          status: PaymentAttemptStatus.FAILED,
+          failureReason: 'Superseded by a payment recorded by the office',
+          metadata: { event: 'PAYMENT_SUPERSEDED', actorId },
+        },
+      });
+    }
   }
 
   private attemptStatus(status: PaymentStatus): PaymentAttemptStatus {

@@ -64,6 +64,8 @@ jobs:
     env:
       NODE_ENV: test
       DATABASE_URL: postgresql://airmax_ci:airmax_ci@localhost:5432/airmax_ci
+      # Config validation requires it; the tests never connect to Redis.
+      REDIS_URL: redis://localhost:6379
     steps:
       - name: Check out source without persisted credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -143,7 +145,11 @@ jobs:
   ios:
     name: iOS simulator build
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 75
+    env:
+      # Firebase iOS SDK 13 needs Swift tools 6.2 (Xcode 26); the image's
+      # default Xcode 16.4 ships Swift 6.1. Same build as local development.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - name: Check out source without persisted credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -168,12 +174,19 @@ jobs:
       - name: Install Ruby dependencies from lockfile
         run: bundle install --jobs 4 --retry 3
 
-      - name: Install iOS pods without changing the lockfile
-        run: bundle exec pod install --project-directory=ios --deployment
+      # Not --deployment: React Native's prebuilt pods embed the machine's
+      # cache path in their checksums. The script still fails on any other
+      # lockfile change.
+      - name: Install iOS pods and verify the lockfile
+        run: |
+          bundle exec pod install --project-directory=ios
+          node scripts/ci/verify-podfile-lock.js
 
       - name: Report Xcode toolchain
         run: xcodebuild -version
 
+      # A generic simulator destination builds arm64 and x86_64; the Intel
+      # runner only needs its own architecture, which halves the build time.
       - name: Build unsigned iOS simulator application
         run: >-
           xcodebuild
@@ -182,5 +195,7 @@ jobs:
           -configuration Debug
           -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
+          ARCHS=x86_64
+          ONLY_ACTIVE_ARCH=YES
           CODE_SIGNING_ALLOWED=NO
           build

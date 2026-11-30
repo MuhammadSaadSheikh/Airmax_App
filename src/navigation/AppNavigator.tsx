@@ -1,4 +1,4 @@
-import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import SplashScreen from '@/features/auth/screens/SplashScreen';
 import { colors } from '@/theme';
@@ -12,9 +12,9 @@ import { resolveAuthRoot } from './authRoot';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const navigationTheme = {
-  ...DarkTheme,
+  ...DefaultTheme,
   colors: {
-    ...DarkTheme.colors,
+    ...DefaultTheme.colors,
     primary: colors.primary,
     background: colors.background,
     card: colors.surface,

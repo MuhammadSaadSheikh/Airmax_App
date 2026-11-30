@@ -28,6 +28,24 @@ export async function sendHttp(
     if (!response.ok) throw new Error('Provider rejected request');
   });
 }
+export async function requestJson<T>(
+  provider: string,
+  url: string,
+  init: RequestInit,
+): Promise<T> {
+  return providerCall(provider, async () => {
+    const response = await fetch(url, {
+      ...init,
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error('Provider rejected request');
+    }
+    return (await response.json()) as T;
+  });
+}
 export function unavailable(): never {
   throw new ServiceUnavailableException('External service is not configured');
 }

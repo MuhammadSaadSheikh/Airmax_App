@@ -1,3 +1,6 @@
+import { buildCursorPage } from '../common/pagination/cursor-pagination';
+import type { CursorPageQueryDto } from '../common/pagination/cursor-page-query.dto';
+import { optionalPage } from '../common/pagination/optional-page';
 import {
   BadRequestException,
   ConflictException,
@@ -19,6 +22,7 @@ import {
   InvoiceResponseDto,
   UpdateInvoiceStatusDto,
 } from './dto/invoice.dto';
+import { ExternalPaymentService } from '../integrations/external/external-payment.service';
 import { InvoicesRepository } from './invoices.repository';
 
 const TRANSITIONS: Record<InvoiceStatus, readonly InvoiceStatus[]> = {
@@ -31,7 +35,10 @@ const TRANSITIONS: Record<InvoiceStatus, readonly InvoiceStatus[]> = {
 
 @Injectable()
 export class InvoicesService {
-  constructor(private readonly invoices: InvoicesRepository) {}
+  constructor(
+    private readonly invoices: InvoicesRepository,
+    private readonly checkout: ExternalPaymentService,
+  ) {}
 
   async createInvoice(input: CreateInvoiceDto, actor: AuthUser) {
     this.assertAdmin(actor);
@@ -107,12 +114,22 @@ export class InvoicesService {
     return new InvoiceResponseDto(invoice);
   }
 
-  async getCustomerInvoices(customerId: string, actor: AuthUser) {
+  async getCustomerInvoices(
+    customerId: string,
+    actor: AuthUser,
+    query?: CursorPageQueryDto,
+  ) {
     const customer = await this.invoices.findCustomer(customerId);
     if (!customer) throw new NotFoundException('Customer not found');
     this.assertCanView(customer.userId, actor);
-    const records = await this.invoices.findByCustomerId(customerId);
-    return records.map(record => new InvoiceResponseDto(record));
+    const page = optionalPage(query);
+    const records = await this.invoices.findByCustomerId(customerId, page);
+    if (!page) return records.map(record => new InvoiceResponseDto(record));
+    const result = buildCursorPage(records, page.take - 1, row => row.id);
+    return {
+      ...result,
+      items: result.items.map(record => new InvoiceResponseDto(record)),
+    };
   }
 
   async cancelInvoice(id: string, input: CancelInvoiceDto, actor: AuthUser) {
@@ -161,6 +178,9 @@ export class InvoicesService {
         `Invoice cannot transition from ${invoice.status} to ${status}`,
       );
     }
+    // A cancelled invoice must not be charged by a checkout left open.
+    if (status === InvoiceStatus.CANCELLED)
+      await this.checkout.releaseCheckout(id);
     const updated = await this.invoices.transitionStatus({
       id,
       expectedStatus: invoice.status,

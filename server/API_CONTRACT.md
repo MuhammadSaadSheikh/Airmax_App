@@ -61,16 +61,30 @@ PostgreSQL and rotated on use.
 
 ## Users and customers
 
-| Method | Route                   | Access                        | Request DTO               | Response data            | Specific errors                         |
-| ------ | ----------------------- | ----------------------------- | ------------------------- | ------------------------ | --------------------------------------- |
-| GET    | `/users`                | Admin                         | `search?`                 | Sanitized user summaries | 403 non-admin                           |
-| GET    | `/users/me`             | Authenticated                 | —                         | `UserDetailResponseDto`  | 404 user                                |
-| GET    | `/users/:id`            | Admin                         | ID path                   | `UserDetailResponseDto`  | 404 user                                |
-| POST   | `/customers`            | Admin                         | `CreateCustomerDto`       | `CustomerResponseDto`    | 404 user; 409 identity/profile conflict |
-| GET    | `/customers/me`         | Customer or admin owner rules | —                         | `CustomerResponseDto`    | 404 profile                             |
-| GET    | `/customers/:id`        | Admin or owning customer      | UUID path                 | `CustomerResponseDto`    | 403 ownership; 404 customer             |
-| PATCH  | `/customers/:id`        | Admin or owning customer      | `UpdateCustomerDto`       | `CustomerResponseDto`    | 403 ownership; 404/409                  |
-| PATCH  | `/customers/:id/status` | Admin                         | `ChangeCustomerStatusDto` | `CustomerResponseDto`    | 403 non-admin; 404 customer             |
+| Method | Route                   | Access                        | Request DTO               | Response data            | Specific errors                            |
+| ------ | ----------------------- | ----------------------------- | ------------------------- | ------------------------ | ------------------------------------------ |
+| GET    | `/users`                | Admin                         | `search?`                 | Sanitized user summaries | 403 non-admin                              |
+| GET    | `/users/me`             | Authenticated                 | —                         | `UserDetailResponseDto`  | 404 user                                   |
+| GET    | `/users/:id`            | Admin                         | ID path                   | `UserDetailResponseDto`  | 404 user                                   |
+| PATCH  | `/users/:id/status`     | Admin                         | `ChangeUserStatusDto`     | `UserDetailResponseDto`  | 403 own account; 404 user                  |
+| POST   | `/customers`            | Admin                         | `CreateCustomerDto`       | `CustomerResponseDto`    | 404 user; 409 identity/profile conflict    |
+| GET    | `/customers/me`         | Customer or admin owner rules | —                         | `CustomerResponseDto`    | 404 profile                                |
+| GET    | `/customers/:id`        | Admin or owning customer      | UUID path                 | `CustomerResponseDto`    | 403 ownership; 404 customer                |
+| PATCH  | `/customers/:id`        | Admin or owning customer      | `UpdateCustomerDto`       | `CustomerResponseDto`    | 403 ownership or restricted field; 404/409 |
+| PATCH  | `/customers/:id/status` | Admin                         | `ChangeCustomerStatusDto` | `CustomerResponseDto`    | 403 non-admin; 404 customer                |
+
+Registration creates `PENDING` users, which cannot sign in. An administrator
+activates them with `PATCH /users/:id/status` (`status`, optional `reason`).
+Every change writes an `AuditLog` row with the request ID; moving a user to any
+non-`ACTIVE` status also revokes their refresh tokens. Administrators cannot
+change their own status. The first administrator is created once with
+`npm run admin:bootstrap` (see `.env.example`), which refuses to run when any
+`ADMIN` user exists.
+
+On `PATCH /customers/:id`, customers may change only `name`, `billingAddress`
+and `serviceAddress`. `accountNumber`, `cnic`, `connectionId` and
+`installationDate` are admin-only; a customer request containing any of them is
+rejected with 403 and nothing is written.
 
 ## Packages and subscriptions
 
@@ -91,26 +105,37 @@ PostgreSQL and rotated on use.
 
 ## Billing and payments
 
-| Method | Route                     | Access                   | Request DTO                              | Response data        | Specific errors                                                |
-| ------ | ------------------------- | ------------------------ | ---------------------------------------- | -------------------- | -------------------------------------------------------------- |
-| GET    | `/invoices/:id`           | Admin or owning customer | UUID path                                | `InvoiceResponseDto` | 403/404                                                        |
-| GET    | `/customers/:id/invoices` | Admin or owning customer | UUID path                                | Invoice DTO array    | 403/404                                                        |
-| POST   | `/invoices`               | Admin                    | `CreateInvoiceDto`                       | `InvoiceResponseDto` | 404 dependencies; 409 invalid period/state                     |
-| PATCH  | `/invoices/:id/status`    | Admin                    | `UpdateInvoiceStatusDto`                 | `InvoiceResponseDto` | 404/409                                                        |
-| PATCH  | `/invoices/:id/cancel`    | Admin                    | `CancelInvoiceDto`                       | `InvoiceResponseDto` | 404/409                                                        |
-| POST   | `/payments/initiate`      | Customer                 | `InitiatePaymentDto` + `Idempotency-Key` | `PaymentResponseDto` | 400 missing key; 403 ownership; 404 invoice; 409 invoice state |
-| GET    | `/payments/:id`           | Admin or owning customer | UUID path                                | `PaymentResponseDto` | 403/404                                                        |
-| GET    | `/invoices/:id/payments`  | Admin or owning customer | UUID path                                | Payment DTO array    | 403/404                                                        |
-| POST   | `/payments`               | Admin                    | `CreatePaymentDto` + `Idempotency-Key`   | `PaymentResponseDto` | 400 missing key; 404/409                                       |
-| POST   | `/payments/:id/confirm`   | Admin                    | `ConfirmPaymentDto`                      | `PaymentResponseDto` | 404/409                                                        |
-| PATCH  | `/payments/:id/refund`    | Admin                    | `RefundPaymentDto`                       | `PaymentResponseDto` | 404/409                                                        |
+| Method | Route                     | Access                   | Request DTO                              | Response data                                                                           | Specific errors                                                                                            |
+| ------ | ------------------------- | ------------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/invoices/:id`           | Admin or owning customer | UUID path                                | `InvoiceResponseDto`                                                                    | 403/404                                                                                                    |
+| GET    | `/customers/:id/invoices` | Admin or owning customer | UUID path; optional `limit`/`cursor`     | Invoice DTO array, or a cursor page when `limit`/`cursor` is sent                       | 403/404                                                                                                    |
+| POST   | `/invoices`               | Admin                    | `CreateInvoiceDto`                       | `InvoiceResponseDto`                                                                    | 404 dependencies; 409 invalid period/state                                                                 |
+| PATCH  | `/invoices/:id/status`    | Admin                    | `UpdateInvoiceStatusDto`                 | `InvoiceResponseDto`                                                                    | 404/409                                                                                                    |
+| PATCH  | `/invoices/:id/cancel`    | Admin                    | `CancelInvoiceDto`                       | `InvoiceResponseDto`                                                                    | 404/409                                                                                                    |
+| POST   | `/payments/initiate`      | Customer                 | `InitiatePaymentDto` + `Idempotency-Key` | `PaymentResponseDto`                                                                    | 400 missing key; 403 ownership; 404 invoice; 409 invoice state                                             |
+| GET    | `/payments/:id`           | Admin or owning customer | UUID path                                | `PaymentResponseDto`                                                                    | 403/404                                                                                                    |
+| GET    | `/invoices/:id/payments`  | Admin or owning customer | UUID path                                | Payment DTO array                                                                       | 403/404                                                                                                    |
+| POST   | `/payments`               | Admin                    | `CreatePaymentDto` + `Idempotency-Key`   | `PaymentResponseDto`                                                                    | 400 missing key; 404/409                                                                                   |
+| POST   | `/payments/:id/confirm`   | Admin                    | `ConfirmPaymentDto`                      | `PaymentResponseDto`                                                                    | 404/409                                                                                                    |
+| PATCH  | `/payments/:id/refund`    | Admin                    | `RefundPaymentDto`                       | `PaymentResponseDto`                                                                    | 404/409                                                                                                    |
+| GET    | `/checkout/config`        | Authenticated            | —                                        | `{ enabled, provider?, publishableKey?, currency?, merchantDisplayName? }`              | —                                                                                                          |
+| POST   | `/checkout/invoices/:id`  | Customer                 | UUID path                                | `{ paymentId, invoiceId, clientSecret, publishableKey, currency, merchantDisplayName }` | 403 ownership; 404 invoice; 409 invoice state or non-checkout pending payment; 503 checkout not configured |
+
+Customer checkout is enabled only when `PAYMENT_PROVIDER=stripe` and
+`PAYMENT_PUBLISHABLE_KEY` is set. `POST /checkout/invoices/:id` creates a
+`STRIPE_CARD` pending payment for the invoice (or resumes the existing one, so a
+customer can retry after closing the payment sheet), creates or reuses the
+Stripe PaymentIntent, and returns its client secret for the mobile payment
+sheet. The payment becomes `SUCCESS` and the invoice `PAID` only through the
+verified `payment_intent.succeeded` webhook; the client is never trusted to
+report success.
 
 ## Complaints and field service
 
 | Method | Route                               | Access                   | Request DTO                                             | Response data                            | Specific errors                            |
 | ------ | ----------------------------------- | ------------------------ | ------------------------------------------------------- | ---------------------------------------- | ------------------------------------------ |
 | POST   | `/complaints`                       | Authenticated            | `CreateComplaintDto`; customer ownership comes from JWT | `ComplaintResponseDto`                   | 403 supplied ownership; 404 profile        |
-| GET    | `/complaints/my`                    | Customer                 | —                                                       | Owning customer's complaint DTO array    | 403 admin/non-customer; 404 profile        |
+| GET    | `/complaints/my`                    | Customer                 | Optional `limit`/`cursor`                               | Complaint DTO array, or a cursor page    | 403 admin/non-customer; 404 profile        |
 | GET    | `/complaints/:id`                   | Admin or owning customer | UUID path                                               | `ComplaintResponseDto`                   | 403/404                                    |
 | GET    | `/customers/:id/complaints`         | Admin or owning customer | UUID path                                               | Complaint DTO array                      | 403/404                                    |
 | GET    | `/complaints/:id/technician`        | Admin or owning customer | UUID path                                               | Customer-safe technician DTO             | 403/404                                    |
@@ -138,19 +163,22 @@ admin-authorized until a separate identity phase is approved.
 Every `/admin/*` endpoint requires both `JwtAuthGuard`, `RolesGuard`, and the
 `ADMIN` role. Lists accept `CursorPageQueryDto` and return cursor metadata.
 
-| Method | Route                          | Request DTO                | Response data                    | Specific errors    |
-| ------ | ------------------------------ | -------------------------- | -------------------------------- | ------------------ |
-| GET    | `/admin/customers`             | Cursor query               | `AdminCustomerResponseDto[]`     | 400 cursor/limit   |
-| GET    | `/admin/customers/:id`         | UUID path                  | `AdminCustomerResponseDto`       | 404 customer       |
-| GET    | `/admin/packages`              | Cursor query               | `AdminPackageResponseDto[]`      | 400 cursor/limit   |
-| POST   | `/admin/packages`              | `CreatePackageDto`         | `PackageResponseDto`             | 409 duplicate name |
-| PATCH  | `/admin/packages/:id`          | `UpdatePackageDto`         | `PackageResponseDto`             | 404/409            |
-| GET    | `/admin/subscriptions`         | Cursor query               | `AdminSubscriptionResponseDto[]` | 400 cursor/limit   |
-| GET    | `/admin/payments`              | Cursor query               | `AdminPaymentResponseDto[]`      | 400 cursor/limit   |
-| GET    | `/admin/complaints`            | Cursor query               | `AdminComplaintResponseDto[]`    | 400 cursor/limit   |
-| GET    | `/admin/complaints/:id`        | UUID path                  | `ComplaintResponseDto`           | 404 complaint      |
-| PATCH  | `/admin/complaints/:id/status` | `UpdateComplaintStatusDto` | `ComplaintResponseDto`           | 404/409 transition |
-| GET    | `/admin/audit`                 | Cursor query               | `AdminAuditResponseDto[]`        | 400 cursor/limit   |
+| Method | Route                           | Request DTO                                                  | Response data                                                                | Specific errors         |
+| ------ | ------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------- | ----------------------- |
+| GET    | `/admin/customers`              | Cursor query                                                 | `AdminCustomerResponseDto[]`                                                 | 400 cursor/limit        |
+| GET    | `/admin/customers/:id`          | UUID path                                                    | `AdminCustomerResponseDto`                                                   | 404 customer            |
+| GET    | `/admin/packages`               | Cursor query                                                 | `AdminPackageResponseDto[]`                                                  | 400 cursor/limit        |
+| POST   | `/admin/packages`               | `CreatePackageDto`                                           | `PackageResponseDto`                                                         | 409 duplicate name      |
+| PATCH  | `/admin/packages/:id`           | `UpdatePackageDto`                                           | `PackageResponseDto`                                                         | 404/409                 |
+| GET    | `/admin/subscriptions`          | Cursor query                                                 | `AdminSubscriptionResponseDto[]`                                             | 400 cursor/limit        |
+| GET    | `/admin/payments`               | Cursor query                                                 | `AdminPaymentResponseDto[]`                                                  | 400 cursor/limit        |
+| GET    | `/admin/complaints`             | Cursor query                                                 | `AdminComplaintResponseDto[]`                                                | 400 cursor/limit        |
+| GET    | `/admin/complaints/:id`         | UUID path                                                    | `ComplaintResponseDto`                                                       | 404 complaint           |
+| PATCH  | `/admin/complaints/:id/status`  | `UpdateComplaintStatusDto`                                   | `ComplaintResponseDto`                                                       | 404/409 transition      |
+| GET    | `/admin/audit`                  | Cursor query + `entityType`, `entityId`, `actorId`, `action` | `AdminAuditResponseDto[]` (newest first, with `metadata`)                    | 400 cursor/limit/filter |
+| GET    | `/admin/audit/recent`           | —                                                            | Latest 20 `AdminAuditResponseDto`                                            | —                       |
+| GET    | `/admin/audit/entity/:type/:id` | Path                                                         | Latest 100 rows for that entity                                              | 400 invalid entity      |
+| POST   | `/admin/billing/run`            | —                                                            | `{ skipped, overdue, generated, suspended, restored, provisioningFailures }` | —                       |
 
 Admin customer projections omit CNIC and router details. Paginated payment,
 complaint, subscription, and audit summaries omit attempt/history metadata and
@@ -162,7 +190,8 @@ domain services.
 | Method | Route                     | Access              | Request DTO | Response data                                                  | Specific errors |
 | ------ | ------------------------- | ------------------- | ----------- | -------------------------------------------------------------- | --------------- |
 | GET    | `/notifications`          | Authenticated       | —           | Current user's notifications                                   | 401             |
-| PATCH  | `/notifications/:id/read` | Authenticated owner | ID path     | Updated notification                                           | 404             |
+| PATCH  | `/notifications/:id/read` | Authenticated owner | UUID path   | Updated notification                                           | 400 id; 404     |
+| PATCH  | `/notifications/read-all` | Authenticated       | —           | 204; marks every unread notification of the caller read        | 401             |
 | GET    | `/reports/analytics`      | Admin               | —           | `AnalyticsResponseDto`                                         | 403             |
 | GET    | `/reports/foundation`     | Admin               | —           | `{customers, subscriptions, revenue, complaints, technicians}` | 403             |
 
@@ -214,9 +243,9 @@ Known integration limitations under the phase lock:
   `ReportsFoundationAnalytics` shape with filters and metadata. The explicit
   five-metric foundation contract requested here is a base API, not that full
   analytics contract. Date/region/package filters are not applied.
-- The legacy audit client references `/admin/audit/entity/...`,
-  `/admin/audit/recent`, and POST `/admin/audit`. These are outside the requested
-  read-only audit list contract and remain unimplemented.
+- `/admin/audit/entity/...` and `/admin/audit/recent` are now implemented.
+  POST `/admin/audit` is intentionally not: the server writes every audit row
+  itself, and the mobile client no longer posts audit events in live mode.
 - Live PostgreSQL/Redis integration and configured OTP delivery require a
   provisioned environment; repository doubles do not establish those results.
 

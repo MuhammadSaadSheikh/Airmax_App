@@ -1,4 +1,15 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  AndroidGatewaySmsProvider,
+  type GatewayOutcome,
+} from './android-sms-gateway.provider';
 import { ExternalConfig } from './external.config';
 import {
   EMAIL_PROVIDER,
@@ -7,7 +18,10 @@ import {
   type SmsProvider,
 } from './providers';
 import { sendHttp, unavailable } from './provider-http';
-import type { OtpDeliveryProvider } from '../../common/security/otp-delivery.provider';
+import type {
+  OtpChannel,
+  OtpDeliveryProvider,
+} from '../../common/security/otp-delivery.provider';
 @Injectable()
 export class ResendEmailProvider implements EmailProvider {
   constructor(private readonly config: ExternalConfig) {}
@@ -61,20 +75,74 @@ export class TwilioSmsProvider implements SmsProvider {
     );
   }
 }
+/**
+ * Sends the phone OTP by SMS. When the SMS cannot be sent and the account has
+ * an email address, the same code goes to that address instead, so a phone
+ * that is offline or out of SMS balance does not lock customers out.
+ */
 @Injectable()
 export class ExternalOtpDeliveryProvider implements OtpDeliveryProvider {
+  private readonly logger = new Logger('DevelopmentOtp');
   constructor(
     private readonly sms: TwilioSmsProvider,
     @Inject(EMAIL_PROVIDER) private readonly email: EmailProvider,
+    private readonly config: ExternalConfig,
+    private readonly gateway: AndroidGatewaySmsProvider,
+    private readonly prisma: PrismaService,
   ) {}
-  async send(phone: string, code: string) {
-    await this.sms.deliver(
-      phone,
-      `Your AIRMAX verification code is ${code}. It expires in 5 minutes.`,
-      true,
+  // ExternalConfig refuses OTP_PROVIDER=console in production.
+  private logged(to: string, code: string) {
+    if (this.config.get('OTP_PROVIDER') !== 'console') return false;
+    this.logger.warn(`OTP for ${to}: ${code}`);
+    return true;
+  }
+  async send(phone: string, code: string): Promise<OtpChannel> {
+    if (this.logged(phone, code)) return 'sms';
+    const text = `Your AIRMAX verification code is ${code}. It expires in 5 minutes.`;
+    let outcome: GatewayOutcome;
+    let smsError: unknown;
+    if (this.config.get('OTP_PROVIDER') === 'android-gateway') {
+      outcome = await this.gateway.sendOtp(phone, text);
+    } else {
+      try {
+        await this.sms.deliver(phone, text, true);
+        outcome = 'sent';
+      } catch (error) {
+        if (error instanceof BadRequestException) throw error;
+        outcome = 'failed';
+        smsError = error;
+      }
+    }
+    if (outcome === 'sent') return 'sms';
+
+    const email = await this.accountEmail(phone);
+    if (email) {
+      try {
+        await this.sendEmail(email, code);
+        return 'email';
+      } catch (error) {
+        if (outcome === 'failed') throw error;
+      }
+    }
+    // Still queued on the phone: it sends once back online, within the TTL.
+    if (outcome === 'unconfirmed') return 'sms';
+    throw (
+      smsError ??
+      new ServiceUnavailableException(
+        'The verification code could not be sent. Try again shortly.',
+      )
     );
   }
+  private async accountEmail(phone: string) {
+    if (!this.config.enabled('EMAIL_PROVIDER')) return null;
+    const user = await this.prisma.user.findUnique({
+      where: { phone },
+      select: { email: true },
+    });
+    return user?.email ?? null;
+  }
   async sendEmail(email: string, code: string) {
+    if (this.logged(email, code)) return;
     await this.email.send(
       email,
       'AIRMAX verification code',

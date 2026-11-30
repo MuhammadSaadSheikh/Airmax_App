@@ -6,7 +6,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { AppIcon, AppText, StatusBadge, Surface } from '@/components';
 import type { Complaint, ComplaintStatus } from '@/services/support';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, ticketLabel, typography } from '@/theme';
 import { AnimatedPressable, pulse as pulseAnimation } from '@/utils/animations';
 
 const statusTone = (status: ComplaintStatus) =>
@@ -45,7 +45,7 @@ function ComplaintCardView({
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={`${complaint.id}, ${complaint.title}, ${complaint.status.replaceAll('_', ' ')}`}
+      accessibilityLabel={`Ticket ${ticketLabel(complaint.id)}, ${complaint.title}, ${complaint.status.replaceAll('_', ' ')}`}
       onPress={onPress}
     >
       <Surface style={styles.card}>
@@ -54,7 +54,7 @@ function ComplaintCardView({
             {complaint.status !== 'resolved' ? (
               <Animated.View style={[styles.pulse, pulseStyle]} />
             ) : null}
-            <AppText style={styles.ticket}>{complaint.id}</AppText>
+            <AppText style={styles.ticket}>{ticketLabel(complaint.id)}</AppText>
           </View>
           <StatusBadge
             label={complaint.status}

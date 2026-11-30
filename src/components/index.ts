@@ -30,3 +30,4 @@ export { StatusBadge as Badge } from './controls/StatusBadge';
 export { TextField as Input } from './controls/TextField';
 
 export { ButtonBase as Button } from './controls/ButtonBase';
+export * from './controls/DateField';

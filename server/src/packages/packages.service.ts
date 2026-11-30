@@ -9,11 +9,15 @@ import {
   PackageResponseDto,
   UpdatePackageDto,
 } from './dto/package.dto';
+import { SubscriptionNetworkSync } from '../integrations/mikrotik/subscription-network-sync.service';
 import { PackagesRepository } from './packages.repository';
 
 @Injectable()
 export class PackagesService {
-  constructor(private readonly packages: PackagesRepository) {}
+  constructor(
+    private readonly packages: PackagesRepository,
+    private readonly networkSync: SubscriptionNetworkSync,
+  ) {}
 
   async createPackage(input: CreatePackageDto): Promise<PackageResponseDto> {
     try {
@@ -43,17 +47,23 @@ export class PackagesService {
     id: string,
     input: UpdatePackageDto,
   ): Promise<PackageResponseDto> {
-    await this.findPackage(id);
+    const current = await this.findPackage(id);
     try {
-      return new PackageResponseDto(
-        await this.packages.update(id, {
-          ...input,
-          price:
-            input.price === undefined
-              ? undefined
-              : new Prisma.Decimal(input.price),
-        }),
-      );
+      const updated = await this.packages.update(id, {
+        ...input,
+        price:
+          input.price === undefined
+            ? undefined
+            : new Prisma.Decimal(input.price),
+      });
+      // New speed for everyone on this package: apply it in the background
+      // (the reconcile job would also pick it up on its next pass).
+      if (
+        input.routerProfile !== undefined &&
+        input.routerProfile !== current.routerProfile
+      )
+        void this.networkSync.reconcile().catch(() => undefined);
+      return new PackageResponseDto(updated);
     } catch (error) {
       this.rethrowUniqueConflict(error);
     }

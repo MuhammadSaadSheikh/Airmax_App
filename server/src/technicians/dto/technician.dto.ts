@@ -1,3 +1,12 @@
+import {
+  IsBoolean,
+  IsOptional,
+  IsPhoneNumber,
+  IsString,
+  IsUUID,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { Prisma, TechnicianStatus } from '@prisma/client';
 import { IsEnum } from 'class-validator';
 
@@ -37,4 +46,28 @@ export class TechnicianResponseDto {
       workOrderCount: _count.workOrders,
     });
   }
+}
+
+export class CreateTechnicianDto {
+  @IsString() @MinLength(1) @MaxLength(32) employeeNumber!: string;
+  @IsString() @MinLength(2) @MaxLength(100) name!: string;
+  @IsPhoneNumber() @MaxLength(32) phone!: string;
+  @IsOptional() @IsUUID('4') serviceAreaId?: string;
+}
+
+export class UpdateTechnicianDto {
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(100) name?: string;
+  @IsOptional() @IsPhoneNumber() @MaxLength(32) phone?: string;
+  @IsOptional() @IsUUID('4') serviceAreaId?: string;
+}
+
+export class CreateServiceAreaDto {
+  @IsString() @MinLength(2) @MaxLength(80) city!: string;
+  @IsString() @MinLength(2) @MaxLength(80) name!: string;
+}
+
+export class UpdateServiceAreaDto {
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(80) city?: string;
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(80) name?: string;
+  @IsOptional() @IsBoolean() active?: boolean;
 }

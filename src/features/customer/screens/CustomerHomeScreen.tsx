@@ -25,7 +25,8 @@ import {
 } from '@/features/customer/components';
 import { environment } from '@/config/environment';
 import { useCustomerNavigation } from '@/navigation';
-import { useCustomerInvoices } from '@/services/billing';
+import { useCurrentBill, useCustomerInvoices } from '@/services/billing';
+import { CurrentBillCard } from '@/features/billing/components';
 import { useCustomerProfile } from '@/services/customer';
 import { dashboardAlerts, dashboardPlan } from '@/services/dashboard';
 import { mockNetworkService } from '@/services/network';
@@ -47,6 +48,7 @@ export default function CustomerHomeScreen() {
   const customerId = customerQuery.data?.id;
   const subscriptionsQuery = useCustomerSubscriptions(customerId);
   const invoicesQuery = useCustomerInvoices(customerId);
+  const bill = useCurrentBill(customerId);
   const complaintsQuery = useCustomerComplaints(customerId);
 
   const networkQuery = useQuery({
@@ -97,14 +99,9 @@ export default function CustomerHomeScreen() {
     [navigation],
   );
 
+  // Four everyday tasks; the speed test needs network telemetry (mock only).
   const quickActions = useMemo<QuickAction[]>(
     () => [
-      {
-        id: 'speed-test',
-        label: 'Speed test',
-        icon: 'speedometer-outline',
-        onPress: runSpeedTest,
-      },
       {
         id: 'pay-bill',
         label: 'Pay bill',
@@ -113,7 +110,7 @@ export default function CustomerHomeScreen() {
       },
       {
         id: 'complaint',
-        label: 'Complaint',
+        label: 'Report issue',
         icon: 'chatbox-ellipses-outline',
         onPress: () => navigation.navigate('NewComplaint'),
       },
@@ -123,13 +120,20 @@ export default function CustomerHomeScreen() {
         icon: 'cube-outline',
         onPress: goToPackages,
       },
-      {
-        id: 'support',
-        label: 'Support',
-        icon: 'headset-outline',
-        onPress: () =>
-          navigation.navigate('CustomerTabs', { screen: 'Support' }),
-      },
+      environment.useMockApi
+        ? {
+            id: 'speed-test',
+            label: 'Speed test',
+            icon: 'speedometer-outline',
+            onPress: runSpeedTest,
+          }
+        : {
+            id: 'support',
+            label: 'Help',
+            icon: 'headset-outline',
+            onPress: () =>
+              navigation.navigate('CustomerTabs', { screen: 'Support' }),
+          },
     ],
     [goToPackages, goToPayment, navigation, runSpeedTest],
   );
@@ -138,7 +142,13 @@ export default function CustomerHomeScreen() {
     <AppScreen contentContainerStyle={styles.screenContent}>
       <AppHeader
         title={`Hello, ${customerName?.split(' ')[0] ?? 'Customer'}`}
-        subtitle={`Connection ${connectionId}`}
+        subtitle={
+          customerQuery.data?.connectionId
+            ? `Connection ${customerQuery.data.connectionId}`
+            : customerQuery.data
+              ? `Account ${customerQuery.data.accountNumber}`
+              : ' '
+        }
         action={
           <Pressable
             accessibilityRole="button"
@@ -251,17 +261,21 @@ export default function CustomerHomeScreen() {
                 <UsageSummaryCard usage={networkQuery.data.usage} />
               </>
             )
-          ) : (
-            <EmptyState
-              title="Network telemetry unavailable"
-              message="Live network health, usage, speed and diagnostics will appear after a secure backend monitoring contract is available."
-              icon="cloud-offline-outline"
+          ) : bill.data ? (
+            <CurrentBillCard
+              bill={bill.data}
+              onPay={goToPayment}
+              onInvoice={() =>
+                navigation.navigate('InvoiceDetail', {
+                  id: bill.data.invoice.id,
+                })
+              }
             />
-          )}
+          ) : null}
 
           <SectionTitle
             title="Quick actions"
-            subtitle="Everything you need, one tap away"
+            subtitle="What would you like to do?"
           />
           <QuickActionGrid actions={quickActions} />
 
@@ -279,10 +293,7 @@ export default function CustomerHomeScreen() {
             />
           ) : (
             <>
-              <SectionTitle
-                title="Current package"
-                subtitle="Your production subscription"
-              />
+              <SectionTitle title="Your package" subtitle="Speed and renewal" />
               {plan ? (
                 <CurrentPlanCard
                   plan={plan}
@@ -297,8 +308,8 @@ export default function CustomerHomeScreen() {
                 />
               )}
               <SectionTitle
-                title="Account alerts"
-                subtitle="Production billing and complaint updates"
+                title="Updates"
+                subtitle="Bills and complaints that need attention"
               />
               {alerts.length > 0 ? (
                 <View style={styles.alerts}>

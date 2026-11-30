@@ -105,7 +105,11 @@ export default function PaymentDetailScreen({ route }: Props) {
             <Divider />
             <Row
               icon="alert-circle-outline"
-              title="Failure reason"
+              title={
+                payment.status === 'failed'
+                  ? 'Failure reason'
+                  : 'Needs attention'
+              }
               subtitle={payment.failureReason}
             />
           </>

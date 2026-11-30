@@ -1,4 +1,5 @@
 import { environment } from '@/config/environment';
+import { liveAdmin } from './admin.live';
 import { mockDelay } from './client';
 import { mapSubscription } from './subscriptions.mapper';
 import { mockSubscriptionRepository } from './subscriptions.mock.repository';
@@ -11,14 +12,6 @@ import type {
   ChangeSubscriptionPackageInput,
   SubscriptionActionInput,
 } from './subscriptions.models';
-
-function assertMockMode() {
-  if (!environment.useMockApi) {
-    throw new Error(
-      'Admin subscription management is unavailable outside mock mode',
-    );
-  }
-}
 
 function packageForAssignment(packageId: string) {
   const packageItem = mockPackageRepository.getById(packageId);
@@ -40,13 +33,13 @@ function customerSnapshot(customerId: string) {
 
 export const subscriptionsService = {
   async listSubscriptions(): Promise<AdminSubscription[]> {
-    assertMockMode();
+    if (!environment.useMockApi) return liveAdmin.listSubscriptions();
     await mockDelay();
     return mockSubscriptionRepository.list().map(mapSubscription);
   },
 
   async getSubscriptionById(id: string): Promise<AdminSubscription> {
-    assertMockMode();
+    if (!environment.useMockApi) return liveAdmin.getSubscription(id);
     await mockDelay();
     const subscription = mockSubscriptionRepository.getById(id);
     if (!subscription) throw new Error('Subscription not found');
@@ -56,7 +49,8 @@ export const subscriptionsService = {
   async getCustomerSubscriptions(
     customerId: string,
   ): Promise<AdminSubscription[]> {
-    assertMockMode();
+    if (!environment.useMockApi)
+      return liveAdmin.customerSubscriptionList(customerId);
     await mockDelay();
     return mockSubscriptionRepository
       .getByCustomerId(customerId)
@@ -66,7 +60,11 @@ export const subscriptionsService = {
   async activateSubscription(
     id: string | SubscriptionActionInput,
   ): Promise<AdminSubscription> {
-    assertMockMode();
+    if (!environment.useMockApi)
+      return liveAdmin.subscriptionAction(
+        typeof id === 'string' ? id : id.subscriptionId,
+        'activate',
+      );
     await mockDelay(500);
     const subscription = mockSubscriptionRepository.activate(
       typeof id === 'string' ? id : id.subscriptionId,
@@ -78,7 +76,11 @@ export const subscriptionsService = {
   async suspendSubscription(
     id: string | SubscriptionActionInput,
   ): Promise<AdminSubscription> {
-    assertMockMode();
+    if (!environment.useMockApi)
+      return liveAdmin.subscriptionAction(
+        typeof id === 'string' ? id : id.subscriptionId,
+        'suspend',
+      );
     await mockDelay(500);
     const subscription = mockSubscriptionRepository.suspend(
       typeof id === 'string' ? id : id.subscriptionId,
@@ -90,7 +92,11 @@ export const subscriptionsService = {
   async cancelSubscription(
     id: string | SubscriptionActionInput,
   ): Promise<AdminSubscription> {
-    assertMockMode();
+    if (!environment.useMockApi)
+      return liveAdmin.subscriptionAction(
+        typeof id === 'string' ? id : id.subscriptionId,
+        'cancel',
+      );
     await mockDelay(500);
     const subscription = mockSubscriptionRepository.cancel(
       typeof id === 'string' ? id : id.subscriptionId,
@@ -102,7 +108,11 @@ export const subscriptionsService = {
   async changeSubscriptionPackage(
     input: ChangeSubscriptionPackageInput,
   ): Promise<AdminSubscription> {
-    assertMockMode();
+    if (!environment.useMockApi)
+      return liveAdmin.changeSubscriptionPackage(
+        input.subscriptionId,
+        input.packageId,
+      );
     await mockDelay(500);
     return mapSubscription(
       mockSubscriptionRepository.changePackage(
@@ -115,7 +125,8 @@ export const subscriptionsService = {
   async assignCustomerPackage(
     input: AssignCustomerSubscriptionInput,
   ): Promise<AdminSubscription> {
-    assertMockMode();
+    if (!environment.useMockApi)
+      return liveAdmin.assignPackage(input.customerId, input.packageId);
     await mockDelay(500);
     const subscription = mockSubscriptionRepository.assignCustomerPackage(
       input,

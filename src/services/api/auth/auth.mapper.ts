@@ -109,7 +109,8 @@ export function mapOtpChallenge(value: unknown): OtpChallenge {
   if (typeof challengeId !== 'string' || challengeId.length === 0) {
     throw new ValidationError('Unable to start verification.', 502);
   }
-  return { challengeId };
+  const channel = (value as { channel?: unknown }).channel;
+  return { challengeId, channel: channel === 'email' ? 'email' : 'sms' };
 }
 
 function routerLabel(value: unknown): string | undefined {

@@ -166,6 +166,7 @@ async function executeRequest<T>(
   const metadata: ApiRequestMetadata = {
     requestId: envelopeMeta?.requestId ?? headerRequestId ?? options.requestId,
     generatedAt: envelopeMeta?.generatedAt,
+    nextCursor: envelopeMeta?.pagination?.nextCursor,
     status: response.status,
   };
   options.onResponseMeta?.(metadata);

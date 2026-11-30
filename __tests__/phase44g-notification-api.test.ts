@@ -4,7 +4,10 @@ jest.mock('../src/services/api/client', () => ({
   apiRequest: (...args: unknown[]) => mockApiRequest(...args),
 }));
 
-import { liveNotificationService } from '../src/services/notifications/notification.live.service';
+import {
+  liveNotificationService,
+  mapNotificationDto,
+} from '../src/services/notifications/notification.live.service';
 
 const dto = {
   id: 'notification-1',
@@ -59,12 +62,35 @@ describe('Phase 4.4G notification production contract', () => {
     );
   });
 
+  it('marks every notification read through the read-all route', async () => {
+    mockApiRequest.mockResolvedValue(undefined);
+    expect(liveNotificationService.supportsMarkAllAsRead).toBe(true);
+    await liveNotificationService.markAllAsRead('ignored');
+    expect(mockApiRequest).toHaveBeenCalledWith('/notifications/read-all', {
+      method: 'PATCH',
+    });
+  });
+
+  it('maps the server notification kind to the app category', () => {
+    const base = {
+      id: 'n-1',
+      userId: 'u-1',
+      title: 'Title',
+      message: 'Message',
+      readAt: null,
+      createdAt: '2026-10-18T00:00:00.000Z',
+    };
+    expect(
+      mapNotificationDto({ ...base, data: { kind: 'billing' } }).type,
+    ).toBe('billing');
+    expect(
+      mapNotificationDto({ ...base, data: { kind: 'complaint' } }).type,
+    ).toBe('support');
+    expect(mapNotificationDto({ ...base, data: null }).type).toBe('general');
+  });
+
   it('keeps unsupported notification operations disabled', async () => {
-    expect(liveNotificationService.supportsMarkAllAsRead).toBe(false);
     expect(liveNotificationService.supportsPreferences).toBe(false);
-    await expect(
-      liveNotificationService.markAllAsRead('ignored'),
-    ).rejects.toThrow('backend contract');
     await expect(
       liveNotificationService.getPreferences('ignored'),
     ).rejects.toThrow('backend contract');

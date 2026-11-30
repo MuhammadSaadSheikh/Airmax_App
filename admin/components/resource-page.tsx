@@ -32,7 +32,7 @@ export function ResourcePage({
         {action && (
           <button
             onClick={onAction}
-            className="rounded-xl bg-[#00c8ff] px-4 py-3 text-sm font-black text-[#050b1e]"
+            className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-black text-white"
           >
             {action}
           </button>
@@ -40,7 +40,7 @@ export function ResourcePage({
       </header>
       {children}
       {error ? (
-        <p role="alert" className="panel p-5 text-rose-400">
+        <p role="alert" className="panel p-5 text-rose-600">
           {error}{' '}
           <button onClick={retry} className="underline">
             Retry
@@ -53,7 +53,7 @@ export function ResourcePage({
       ) : (
         <div className="panel overflow-x-auto">
           <table className="w-full min-w-[700px] text-left">
-            <thead className="border-b border-[#20365e] text-xs uppercase tracking-wider text-[#8da2c8]">
+            <thead className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
               <tr>
                 {columns.map(c => (
                   <th className="px-5 py-4" key={c}>
@@ -66,7 +66,7 @@ export function ResourcePage({
               {rows.length ? (
                 rows.map((row, i) => (
                   <tr
-                    className="border-b border-[#20365e]/60 last:border-0"
+                    className="border-b border-slate-100 last:border-0"
                     key={i}
                   >
                     {row.map((cell, j) => (

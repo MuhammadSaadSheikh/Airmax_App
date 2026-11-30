@@ -29,6 +29,13 @@ const {
 } = require('../dist/integrations/external/email-otp.service');
 const { Prisma } = require('@prisma/client');
 const { randomUUID } = require('node:crypto');
+
+const noSync = {
+  sync: async () => 'no_account',
+  syncInvoice: async () => 'no_account',
+  syncPayment: async () => 'no_account',
+};
+const noNetwork = { setUserAccess: async () => undefined };
 const configuration = values => new ExternalConfig(new ConfigService(values));
 const stripeConfig = () =>
   configuration({
@@ -167,7 +174,9 @@ test('communication templates and SMS/email OTP delivery route through adapters'
   await assert.rejects(
     comms.send('sms', '+923001234567', 'payment_reminder', {}),
   );
-  const otp = new ExternalOtpDeliveryProvider(sms, email);
+  const otp = new ExternalOtpDeliveryProvider(sms, email, {
+    get: () => 'twilio',
+  });
   await otp.send('+923001234567', '123456');
   assert.equal(calls[1][2], true);
   await otp.sendEmail('a@example.com', '654321');
@@ -256,9 +265,11 @@ function webhookFixture() {
       attempts: [{ provider: 'stripe', providerReference: 'pi_test' }],
     },
     updates: [],
+    notices: [],
   };
   const tx = {
     $queryRaw: async () => [],
+    $executeRaw: async () => 1,
     externalWebhookEvent: {
       findUnique: async ({ where }) => state.receipts.get(where.id),
       create: async ({ data }) => state.receipts.set(data.id, data),
@@ -270,9 +281,19 @@ function webhookFixture() {
         Object.assign(state.payment, data);
         state.updates.push('payment');
       },
+      count: async () => 0,
     },
     paymentAttempt: { create: async () => state.updates.push('attempt') },
-    invoice: { update: async () => state.updates.push('invoice') },
+    invoice: {
+      findUniqueOrThrow: async () => ({
+        status: state.payment.invoice.status,
+        dueAt: new Date(Date.now() + 86_400_000),
+      }),
+      update: async ({ data }) => {
+        state.payment.invoice.status = data.status;
+        state.updates.push('invoice');
+      },
+    },
     subscription: {
       findUniqueOrThrow: async () => ({
         id: state.payment.invoice.subscriptionId,
@@ -306,6 +327,12 @@ function webhookFixture() {
       { $transaction: async callback => callback(tx) },
       stripeConfig(),
       provider,
+      {
+        notifyCustomerSafely: async (customerId, notice) => {
+          state.notices.push({ customerId, title: notice.title });
+        },
+      },
+      noSync,
     ),
   };
 }
@@ -315,6 +342,9 @@ test('webhook success updates invoice and subscription exactly once on replay', 
     (await service.process(Buffer.from('{}'), 'signed')).outcome,
     'applied',
   );
+  assert.deepEqual(state.notices, [
+    { customerId: state.payment.customerId, title: 'Payment received' },
+  ]);
   assert.deepEqual(state.updates, [
     'payment',
     'attempt',
@@ -465,6 +495,8 @@ test('webhook records refund history and does not regress refunded state', async
   );
   assert.equal(state.payment.status, 'REFUNDED');
   assert.equal(state.updates.filter(value => value === 'attempt').length, 2);
+  // A fully refunded invoice is owed again.
+  assert.equal(state.payment.invoice.status, 'PENDING');
   provider.handleWebhook = () => ({ ...event, id: 'evt_late' });
   assert.equal(
     (await service.process(Buffer.from('{}'), 'signed')).outcome,
@@ -508,16 +540,26 @@ test('external module resolves providers and controllers with disabled configura
   const { PrismaService } = require('../dist/prisma/prisma.service');
   const { RedisService } = require('../dist/redis/redis.service');
   const {
+    UserStatusService,
+  } = require('../dist/common/security/user-status.service');
+  const {
     ExternalModule,
   } = require('../dist/integrations/external/external.module');
+  const {
+    NotificationsModule,
+  } = require('../dist/notifications/notifications.module');
+  const {
+    NotificationsService,
+  } = require('../dist/notifications/notifications.service');
   class Infrastructure {}
   Global()(Infrastructure);
   Module({
     providers: [
       { provide: PrismaService, useValue: {} },
       { provide: RedisService, useValue: {} },
+      { provide: UserStatusService, useValue: {} },
     ],
-    exports: [PrismaService, RedisService],
+    exports: [PrismaService, RedisService, UserStatusService],
   })(Infrastructure);
   class Root {}
   Module({
@@ -545,6 +587,9 @@ test('external module resolves providers and controllers with disabled configura
       ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
       Infrastructure,
       ExternalModule,
+      // WebhookService notifies customers; this also proves the global
+      // NotificationsModule <-> ExternalModule wiring resolves.
+      NotificationsModule,
     ],
   })(Root);
   const app = await NestFactory.create(Root, {
@@ -558,6 +603,8 @@ test('external module resolves providers and controllers with disabled configura
     await app.init();
     assert.ok(app.get(ExternalPaymentService));
     assert.ok(app.get(EmailOtpService));
+    assert.ok(app.get(NotificationsService));
+    assert.ok(app.get(WebhookService));
   } finally {
     await app.close();
   }

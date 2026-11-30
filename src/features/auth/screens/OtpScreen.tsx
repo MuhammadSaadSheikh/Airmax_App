@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Header, Input, Screen, ui } from '@/components';
 import { colors } from '@/theme';
+import type { OtpChallenge } from '@/services/api/auth/auth.models';
 import { useAuthStore } from '@/store/auth.store';
 export default function OTP() {
   const [phone, setPhone] = useState('');
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<OtpChallenge['channel']>();
   const [otp, setOtp] = useState('');
   const [challengeId, setChallengeId] = useState<string>();
   const [requestError, setRequestError] = useState<string>();
@@ -20,7 +21,7 @@ export default function OTP() {
     try {
       const challenge = await requestOtp(phone);
       setChallengeId(challenge.challengeId);
-      setSent(true);
+      setSent(challenge.channel);
     } catch (error) {
       setRequestError(
         error instanceof Error ? error.message : 'Unable to send code',
@@ -41,7 +42,11 @@ export default function OTP() {
       <Header
         title="OTP sign in"
         subtitle={
-          sent ? `Code sent to ${phone}` : 'Use your registered mobile number'
+          sent === 'email'
+            ? 'SMS was unavailable, so we emailed your code to the address on your account'
+            : sent
+              ? `Code sent to ${phone}`
+              : 'Use your registered mobile number'
         }
       />
       {!sent ? (

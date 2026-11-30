@@ -83,4 +83,65 @@ export class NetworkService {
       this.router.getBandwidthUsage(username),
     );
   }
+
+  /**
+   * Billing automation has no user session; it may only toggle a PPPoE
+   * account, and each call is logged with the automation as the actor.
+   */
+  setUserEnabledForBilling(username: string, enabled: boolean) {
+    return this.setUserAccess(username, enabled, 'billing-automation');
+  }
+  /** System-initiated toggle (no user session), logged with its source. */
+  setUserAccess(username: string, enabled: boolean, source: string) {
+    const operation = enabled ? 'user.enable' : 'user.disable';
+    return this.runAsAutomation(
+      operation,
+      () =>
+        enabled
+          ? this.router.enableUser(username)
+          : this.router.disableUser(username),
+      source,
+    );
+  }
+  /** Applies a package's PPP profile (its speed) to a customer's account. */
+  setUserProfile(username: string, profile: string, source: string) {
+    return this.runAsAutomation(
+      'user.profile',
+      () => this.router.updateUser(username, { profile }),
+      source,
+    );
+  }
+  private async runAsAutomation<T>(
+    operation: string,
+    action: () => Promise<T>,
+    source = 'billing-automation',
+  ): Promise<T> {
+    try {
+      const result = await action();
+      this.logger.log(
+        JSON.stringify({
+          event: 'network.operation',
+          actorId: source,
+          operation,
+          outcome: 'success',
+        }),
+      );
+      return result;
+    } catch (error) {
+      const mapped =
+        error instanceof MikroTikError
+          ? error
+          : new MikroTikError('NETWORK_FAILURE');
+      this.logger.warn(
+        JSON.stringify({
+          event: 'network.operation',
+          actorId: source,
+          operation,
+          outcome: 'failure',
+          code: mapped.code,
+        }),
+      );
+      throw mapped;
+    }
+  }
 }

@@ -82,6 +82,8 @@ export type RegistrationResult = {
 
 export type OtpChallenge = {
   challengeId: string;
+  /** 'email' when SMS could not be sent and the code went to the account email. */
+  channel: 'sms' | 'email';
 };
 
 export type AuthOperation =

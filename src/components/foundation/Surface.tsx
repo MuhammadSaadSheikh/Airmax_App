@@ -34,8 +34,9 @@ export function Surface({
 const styles = StyleSheet.create({
   surface: {
     backgroundColor: colors.surface,
+    // Borderless cards lifted by a soft shadow read cleaner on light screens.
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.surface,
     borderRadius: radius.xl,
     padding: spacing.lg,
     ...shadows.card,

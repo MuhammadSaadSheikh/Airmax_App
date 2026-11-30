@@ -19,11 +19,17 @@ import {
   CreateSubscriptionDto,
   SubscriptionResponseDto,
 } from './dto/subscription.dto';
+import { SubscriptionNetworkSync } from '../integrations/mikrotik/subscription-network-sync.service';
+import { NetworkService } from '../integrations/mikrotik/network.service';
 import { SubscriptionsRepository } from './subscriptions.repository';
 
 @Injectable()
 export class SubscriptionsService {
-  constructor(private readonly subscriptions: SubscriptionsRepository) {}
+  constructor(
+    private readonly subscriptions: SubscriptionsRepository,
+    private readonly networkSync: SubscriptionNetworkSync,
+    private readonly network: NetworkService,
+  ) {}
 
   async createSubscription(input: CreateSubscriptionDto, actor: AuthUser) {
     const [customer, packageRecord] = await Promise.all([
@@ -130,7 +136,8 @@ export class SubscriptionsService {
     if (!changed) {
       throw new ConflictException('Package changed; retry package selection');
     }
-    return new SubscriptionResponseDto(changed);
+    // The new package's profile sets the customer's speed on the router.
+    return this.syncedResponse(id);
   }
 
   async cancelSubscription(
@@ -141,27 +148,26 @@ export class SubscriptionsService {
     const subscription = await this.findSubscription(id);
     this.assertCanAccess(subscription.customer.userId, actor);
     this.assertMutable(subscription.status);
-    return new SubscriptionResponseDto(
-      await this.subscriptions.update(id, {
-        status: SubscriptionStatus.CANCELLED,
-        cancelledAt: new Date(),
-        history: {
-          create: {
-            type: SubscriptionHistoryType.CANCELLED,
-            actor: { connect: { id: actor.sub } },
-            previousStatus: subscription.status,
-            currentStatus: SubscriptionStatus.CANCELLED,
-            currentPackage: { connect: { id: subscription.package.id } },
-            ...this.snapshotColumns(subscription.package),
-            metadata: {
-              event: 'CANCELLED',
-              reason,
-              currentPackage: this.packageSnapshot(subscription.package),
-            },
+    await this.subscriptions.update(id, {
+      status: SubscriptionStatus.CANCELLED,
+      cancelledAt: new Date(),
+      history: {
+        create: {
+          type: SubscriptionHistoryType.CANCELLED,
+          actor: { connect: { id: actor.sub } },
+          previousStatus: subscription.status,
+          currentStatus: SubscriptionStatus.CANCELLED,
+          currentPackage: { connect: { id: subscription.package.id } },
+          ...this.snapshotColumns(subscription.package),
+          metadata: {
+            event: 'CANCELLED',
+            reason,
+            currentPackage: this.packageSnapshot(subscription.package),
           },
         },
-      }),
-    );
+      },
+    });
+    return this.syncedResponse(id);
   }
 
   async activateSubscription(id: string, actor: AuthUser) {
@@ -171,25 +177,95 @@ export class SubscriptionsService {
     this.assertMutable(subscription.status);
     if (subscription.status === SubscriptionStatus.ACTIVE)
       throw new ConflictException('Subscription is already active');
-    return new SubscriptionResponseDto(
-      await this.subscriptions.update(id, {
-        status: SubscriptionStatus.ACTIVE,
-        history: {
-          create: {
-            type: SubscriptionHistoryType.STATUS_CHANGED,
-            actor: { connect: { id: actor.sub } },
-            previousStatus: subscription.status,
-            currentStatus: SubscriptionStatus.ACTIVE,
-            currentPackage: { connect: { id: subscription.package.id } },
-            ...this.snapshotColumns(subscription.package),
-            metadata: {
-              event: 'ACTIVATED',
-              currentPackage: this.packageSnapshot(subscription.package),
-            },
+    await this.subscriptions.update(id, {
+      status: SubscriptionStatus.ACTIVE,
+      history: {
+        create: {
+          type: SubscriptionHistoryType.STATUS_CHANGED,
+          actor: { connect: { id: actor.sub } },
+          previousStatus: subscription.status,
+          currentStatus: SubscriptionStatus.ACTIVE,
+          currentPackage: { connect: { id: subscription.package.id } },
+          ...this.snapshotColumns(subscription.package),
+          metadata: {
+            event: 'ACTIVATED',
+            currentPackage: this.packageSnapshot(subscription.package),
           },
         },
-      }),
-    );
+      },
+    });
+    return this.syncedResponse(id);
+  }
+
+  // Manual suspension; billing automation never restores it on its own.
+  async suspendSubscription(id: string, actor: AuthUser) {
+    if (actor.role !== Role.ADMIN)
+      throw new ForbiddenException('Subscription suspension denied');
+    const subscription = await this.findSubscription(id);
+    if (subscription.status !== SubscriptionStatus.ACTIVE)
+      throw new ConflictException(
+        'Only an active subscription can be suspended',
+      );
+    await this.subscriptions.update(id, {
+      status: SubscriptionStatus.SUSPENDED,
+      history: {
+        create: {
+          type: SubscriptionHistoryType.STATUS_CHANGED,
+          actor: { connect: { id: actor.sub } },
+          previousStatus: subscription.status,
+          currentStatus: SubscriptionStatus.SUSPENDED,
+          currentPackage: { connect: { id: subscription.package.id } },
+          ...this.snapshotColumns(subscription.package),
+          metadata: {
+            event: 'SUSPENDED',
+            currentPackage: this.packageSnapshot(subscription.package),
+          },
+        },
+      },
+    });
+    return this.syncedResponse(id);
+  }
+
+  /** Links (or with null, unlinks) the PPPoE account the router knows it by. */
+  async linkNetworkAccount(
+    id: string,
+    pppoeUsername: string | null,
+    actor: AuthUser,
+  ) {
+    if (actor.role !== Role.ADMIN)
+      throw new ForbiddenException('Network account linking denied');
+    const subscription = await this.findSubscription(id);
+    const previous = subscription.pppoeUsername;
+    if (previous !== pppoeUsername) {
+      try {
+        await this.subscriptions.update(id, {
+          pppoeUsername,
+          routerEnabled: null,
+          routerProfile: null,
+        });
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002'
+        )
+          throw new ConflictException(
+            'This PPPoE account is linked to another subscription',
+          );
+        throw error;
+      }
+      // The old account no longer belongs to any subscription: shut it off.
+      if (previous)
+        await this.network
+          .setUserAccess(previous, false, 'subscription-sync')
+          .catch(() => undefined);
+    }
+    return this.syncedResponse(id);
+  }
+
+  // The status is already committed; the router follows (or is retried).
+  private async syncedResponse(id: string) {
+    await this.networkSync.sync(id);
+    return new SubscriptionResponseDto(await this.findSubscription(id));
   }
 
   private async findSubscription(id: string) {

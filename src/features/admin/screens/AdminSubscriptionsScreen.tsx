@@ -65,11 +65,6 @@ export default function AdminSubscriptionsScreen() {
         subtitle="Manage customer package lifecycles"
         showBack
       />
-      {environment.useMockApi ? (
-        <View style={styles.notice}>
-          <SubscriptionMockNotice />
-        </View>
-      ) : null}
       {subscriptionsQuery.isPending ? (
         <SubscriptionListSkeleton />
       ) : subscriptionsQuery.isError ? (
@@ -80,13 +75,22 @@ export default function AdminSubscriptionsScreen() {
         />
       ) : (
         <>
-          <SubscriptionFilterBar
-            search={search}
-            status={status}
-            onSearchChange={setSearch}
-            onStatusChange={setStatus}
-          />
           <FlatList
+            ListHeaderComponent={
+              <View style={styles.listHeader}>
+                {environment.useMockApi ? (
+                  <View style={styles.notice}>
+                    <SubscriptionMockNotice />
+                  </View>
+                ) : null}
+                <SubscriptionFilterBar
+                  search={search}
+                  status={status}
+                  onSearchChange={setSearch}
+                  onStatusChange={setStatus}
+                />
+              </View>
+            }
             style={styles.list}
             data={filteredSubscriptions}
             keyExtractor={item => item.id}
@@ -121,6 +125,7 @@ function ListSeparator() {
 }
 
 const styles = StyleSheet.create({
+  listHeader: { gap: spacing.md, marginBottom: spacing.md },
   screen: { flex: 1 },
   notice: { marginBottom: spacing.lg },
   list: { flex: 1 },

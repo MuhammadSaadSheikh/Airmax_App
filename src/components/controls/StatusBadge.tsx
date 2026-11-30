@@ -7,9 +7,12 @@ export type StatusTone = 'info' | 'success' | 'warning' | 'danger';
 export function StatusBadge({
   label,
   tone = 'info',
+  onAccent = false,
 }: {
   label: string;
   tone?: StatusTone;
+  /** On a blue gradient: white label on a frosted pill, tone kept in the dot. */
+  onAccent?: boolean;
 }) {
   const color =
     tone === 'success'
@@ -23,11 +26,18 @@ export function StatusBadge({
     <View
       style={[
         styles.badge,
-        { backgroundColor: `${color}1A`, borderColor: `${color}55` },
+        onAccent
+          ? {
+              backgroundColor: colors.borderOnAccent,
+              borderColor: colors.borderOnAccent,
+            }
+          : { backgroundColor: `${color}1A`, borderColor: `${color}55` },
       ]}
     >
       <View style={[styles.dot, { backgroundColor: color }]} />
-      <AppText style={[styles.label, { color }]}>
+      <AppText
+        style={[styles.label, { color: onAccent ? colors.white : color }]}
+      >
         {label.toUpperCase().replaceAll('_', ' ')}
       </AppText>
     </View>

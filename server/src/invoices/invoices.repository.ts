@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InvoiceEventType, InvoiceStatus, Prisma } from '@prisma/client';
+import {
+  type OptionalPage,
+  pageArgs,
+} from '../common/pagination/optional-page';
 import { PrismaService } from '../prisma/prisma.service';
 import { invoiceInclude } from './dto/invoice.dto';
 
@@ -28,11 +32,11 @@ export class InvoicesRepository {
       include: invoiceInclude,
     });
   }
-  findByCustomerId(customerId: string) {
+  findByCustomerId(customerId: string, page: OptionalPage = null) {
     return this.prisma.invoice.findMany({
       where: { customerId },
       include: invoiceInclude,
-      orderBy: { createdAt: 'desc' },
+      ...pageArgs(page),
     });
   }
   create(data: Prisma.InvoiceCreateInput) {

@@ -5,8 +5,15 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import { reopenInvoiceAfterRefund } from '../../invoices/invoice-refund';
+import {
+  DUPLICATE_PAYMENT_EVENT,
+  DUPLICATE_PAYMENT_REASON,
+} from './duplicate-payment';
+import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ExternalConfig } from './external.config';
+import { SubscriptionNetworkSync } from '../mikrotik/subscription-network-sync.service';
 import {
   PAYMENT_PROVIDER,
   type PaymentProvider,
@@ -19,6 +26,8 @@ export class WebhookService {
     private readonly prisma: PrismaService,
     private readonly config: ExternalConfig,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
+    private readonly notifications: NotificationsService,
+    private readonly networkSync: SubscriptionNetworkSync,
   ) {}
   async process(body: Buffer, signature: string) {
     if (
@@ -55,7 +64,19 @@ export class WebhookService {
       ...event,
       payment: { ...verified, state },
     };
-    const result = await this.apply(normalized);
+    const applied = await this.apply(normalized);
+    const result = applied.outcome;
+    if (result === 'applied' && applied.customerId)
+      await this.notifyCustomer(applied.customerId, state);
+    if (result === 'applied' && state === 'SUCCESS')
+      await this.networkSync.syncPayment(verified.paymentId);
+    if (result === 'duplicate_payment' && applied.customerId)
+      await this.notifications.notifyCustomerSafely(applied.customerId, {
+        kind: 'billing',
+        title: 'Extra payment received',
+        message:
+          'Your invoice was already paid, so this card payment will be refunded.',
+      });
     this.logger.log(
       JSON.stringify({
         event: 'webhook.processed',
@@ -69,9 +90,9 @@ export class WebhookService {
   private async apply(event: PaymentEvent) {
     return this.prisma.$transaction(async tx => {
       // Transaction-scoped lock serializes duplicate events across all API replicas.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${event.id}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${event.id}))`;
       if (await tx.externalWebhookEvent.findUnique({ where: { id: event.id } }))
-        return 'duplicate';
+        return { outcome: 'duplicate', customerId: null };
       const ref = await tx.payment.findUnique({
         where: { id: event.payment.paymentId },
       });
@@ -98,9 +119,30 @@ export class WebhookService {
         throw new BadRequestException('Payment amount or currency mismatch');
       let outcome = 'ignored';
       const next = event.payment.state;
-      if (payment.status === 'PENDING' && next === 'SUCCESS') {
-        if (!['PENDING', 'OVERDUE'].includes(payment.invoice.status))
-          throw new ConflictException('Invoice is no longer payable');
+      if (
+        payment.status === 'PENDING' &&
+        next === 'SUCCESS' &&
+        !['PENDING', 'OVERDUE'].includes(payment.invoice.status)
+      ) {
+        // The card was charged after the invoice was settled another way.
+        // Keep the money on record, leave the invoice alone and flag it for
+        // a refund; rejecting the event would only make Stripe retry it.
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: { status: 'SUCCESS', processedAt: new Date() },
+        });
+        await tx.paymentAttempt.create({
+          data: {
+            paymentId: payment.id,
+            provider: 'stripe',
+            providerReference: event.payment.reference,
+            status: 'SUCCESS',
+            failureReason: DUPLICATE_PAYMENT_REASON,
+            metadata: { event: DUPLICATE_PAYMENT_EVENT, eventId: event.id },
+          },
+        });
+        outcome = 'duplicate_payment';
+      } else if (payment.status === 'PENDING' && next === 'SUCCESS') {
         await tx.payment.update({
           where: { id: payment.id },
           data: { status: 'SUCCESS', processedAt: new Date() },
@@ -192,6 +234,10 @@ export class WebhookService {
             metadata: { event: 'PROVIDER_REFUND_COMPLETED', eventId: event.id },
           },
         });
+        await reopenInvoiceAfterRefund(tx, {
+          invoiceId: payment.invoiceId,
+          paymentId: payment.id,
+        });
         outcome = 'applied';
       } else if (payment.status === 'PENDING' && next === 'REFUNDED') {
         // Retry after success is reconciled; never acknowledge and lose an early refund.
@@ -206,7 +252,30 @@ export class WebhookService {
           outcome,
         },
       });
-      return outcome;
+      return { outcome, customerId: payment.customerId };
+    });
+  }
+
+  // Runs after the payment transaction commits; never fails the webhook.
+  private async notifyCustomer(customerId: string, state: string) {
+    const notice =
+      state === 'SUCCESS'
+        ? {
+            title: 'Payment received',
+            message: 'Your payment was confirmed and your invoice is paid.',
+          }
+        : state === 'REFUNDED'
+          ? {
+              title: 'Refund completed',
+              message: 'Your payment was refunded to the original method.',
+            }
+          : {
+              title: 'Payment not completed',
+              message: 'Your payment was cancelled. You can try again.',
+            };
+    await this.notifications.notifyCustomerSafely(customerId, {
+      kind: 'billing',
+      ...notice,
     });
   }
 }

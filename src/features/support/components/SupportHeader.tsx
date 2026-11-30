@@ -10,7 +10,7 @@ export function SupportHeader() {
       accessibilityRole="header"
     >
       <View style={styles.icon}>
-        <AppIcon name="headset" size={26} color={colors.text} />
+        <AppIcon name="headset" size={26} color={colors.white} />
       </View>
       <View style={styles.copy}>
         <AppText style={styles.eyebrow}>AIRMAX CARE</AppText>
@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: radius.lg,
-    backgroundColor: colors.overlaySoft,
+    backgroundColor: colors.borderOnAccent,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   eyebrow: { ...typography.label, color: colors.textHeroSecondary },
   title: {
     ...typography.screenTitle,
-    color: colors.text,
+    color: colors.white,
     marginTop: spacing.xs,
   },
   subtitle: {

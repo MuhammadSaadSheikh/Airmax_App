@@ -16,6 +16,50 @@ export function createPaymentIdempotencyKey(): string {
     .slice(2, 12)}`;
 }
 
+/** Online card payment through the server-configured provider's native sheet. */
+export type CheckoutGateway = {
+  isEnabled(): Promise<boolean>;
+  /** Collects payment for the invoice and resolves with the AIRMAX payment id. */
+  pay(invoiceId: string): Promise<string>;
+  wait?: (ms: number) => Promise<void>;
+};
+
+export const PROVIDER_CARD_METHOD_ID = 'provider-card';
+
+const providerCardMethod: PaymentMethod = {
+  id: PROVIDER_CARD_METHOD_ID,
+  type: 'card',
+  name: 'Debit or credit card',
+  detail: 'Secured by Stripe',
+  isDefault: false,
+};
+
+const SETTLEMENT_POLL_ATTEMPTS = 5;
+const SETTLEMENT_POLL_INTERVAL_MS = 1_500;
+
+const defaultWait = (ms: number) =>
+  new Promise<void>(resolve => setTimeout(resolve, ms));
+
+// The provider webhook settles the payment server-side; poll briefly so the
+// receipt usually shows the confirmed result instead of "pending".
+async function awaitSettlement(
+  payments: PaymentApiService,
+  paymentId: string,
+  wait: (ms: number) => Promise<void>,
+) {
+  let payment = await payments.getPaymentById(paymentId);
+  for (
+    let attempt = 1;
+    attempt < SETTLEMENT_POLL_ATTEMPTS && payment?.status === 'pending';
+    attempt += 1
+  ) {
+    await wait(SETTLEMENT_POLL_INTERVAL_MS);
+    payment = await payments.getPaymentById(paymentId);
+  }
+  if (!payment) throw new Error('Payment could not be found.');
+  return payment;
+}
+
 export class NoCurrentInvoiceError extends Error {
   constructor() {
     super('No current invoice is available.');
@@ -57,6 +101,7 @@ export function createBillingCenterService(
   payments: PaymentApiService,
   resolveCustomerId: (reference: string) => string = reference => reference,
   methods: PaymentMethod[] = [],
+  checkout?: CheckoutGateway,
 ): BillingService {
   return {
     async getCurrentBill(customerReference) {
@@ -91,10 +136,34 @@ export function createBillingCenterService(
     },
 
     async getPaymentMethods() {
-      return methods.map(method => ({ ...method }));
+      const configured = methods.map(method => ({ ...method }));
+      if (checkout && (await checkout.isEnabled())) {
+        configured.push({
+          ...providerCardMethod,
+          isDefault: !configured.length,
+        });
+      }
+      return configured;
     },
 
     async processPayment(invoiceId, methodId, idempotencyKey) {
+      if (checkout && methodId === PROVIDER_CARD_METHOD_ID) {
+        const paymentId = await checkout.pay(invoiceId);
+        const payment = await awaitSettlement(
+          payments,
+          paymentId,
+          checkout.wait ?? defaultWait,
+        );
+        return {
+          transactionId: payment.id,
+          invoiceId: payment.invoiceId,
+          amount: payment.amount,
+          method: `${providerCardMethod.name} ${providerCardMethod.detail}`,
+          paidAt: payment.processedAt ?? payment.date,
+          reference: payment.reference,
+          status: payment.status,
+        };
+      }
       const method = methods.find(item => item.id === methodId);
       if (!method)
         throw new Error(

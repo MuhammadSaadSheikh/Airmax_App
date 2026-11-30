@@ -27,7 +27,6 @@ import {
   runProtectedAdminAction,
 } from '@/features/admin/security';
 import { useAdminAudit } from '@/features/admin/security/useAdminAudit';
-import { environment } from '@/config/environment';
 import { customersService } from '@/services/api';
 import { invalidateAdminMutation, queryKeys } from '@/services/query';
 import { colors, spacing, typography } from '@/theme';
@@ -99,18 +98,6 @@ export default function CustomerEditScreen({ navigation, route }: Props) {
       navigation.goBack();
     },
   });
-
-  if (!environment.useMockApi) {
-    return (
-      <AppScreen>
-        <AppHeader title="Edit customer" showBack />
-        <ErrorState
-          title="Mock action unavailable"
-          message="Customer editing is available in mock mode only."
-        />
-      </AppScreen>
-    );
-  }
 
   if (customerQuery.isPending) {
     return (

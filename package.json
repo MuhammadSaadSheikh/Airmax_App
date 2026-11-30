@@ -5,11 +5,11 @@
   "main": "index.js",
   "scripts": {
     "start": "react-native start",
-    "android": "react-native run-android --mode developmentLiveDebug --appIdSuffix dev --active-arch-only",
-    "android:all-architectures": "react-native run-android --mode developmentLiveDebug --appIdSuffix dev",
-    "android:live": "react-native run-android --mode developmentLiveDebug --appIdSuffix dev --active-arch-only",
-    "android:staging": "react-native run-android --mode stagingDebug --appIdSuffix staging --active-arch-only",
-    "android:production": "react-native run-android --mode productionDebug --active-arch-only",
+    "android": "react-native run-android --mode developmentLiveDebug --active-arch-only",
+    "android:all-architectures": "react-native run-android --mode developmentLiveDebug",
+    "android:live": "react-native run-android --mode developmentLiveDebug --active-arch-only",
+    "android:staging": "react-native run-android --mode stagingDebug --appId com.airmax.staging --active-arch-only",
+    "android:production": "react-native run-android --mode productionDebug --appId com.airmax --active-arch-only",
     "android:production:assemble": "cd android && ./gradlew assembleProductionRelease",
     "android:production:bundle": "cd android && ./gradlew bundleProductionRelease",
     "android:ci": "cd android && ./gradlew assembleStagingRelease --no-daemon",
@@ -26,16 +26,20 @@
     "release:validate": "node scripts/release/validate-release-foundation.js",
     "test:release": "node --test scripts/release/*.test.js",
     "ci:policy": "node scripts/ci/validate-pr-ci.js && node scripts/artifacts/validate-artifact-policy.js && node scripts/release/validate-release-foundation.js && node --test scripts/ci/*.test.js scripts/artifacts/*.test.js scripts/release/*.test.js",
-    "android:mock": "react-native run-android --mode mockDebug --appIdSuffix mock --active-arch-only",
-    "android:mock:all-architectures": "react-native run-android --mode mockDebug --appIdSuffix mock"
+    "android:mock": "react-native run-android --mode mockDebug --appId com.airmax.mock --active-arch-only",
+    "android:mock:all-architectures": "react-native run-android --mode mockDebug --appId com.airmax.mock"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/datetimepicker": "9.2.1",
+    "@react-native-firebase/app": "27.1.1",
+    "@react-native-firebase/messaging": "27.1.1",
     "@react-native-vector-icons/ionicons": "^13.1.2",
     "@react-navigation/bottom-tabs": "^7.18.14",
     "@react-navigation/native": "^7.3.14",
     "@react-navigation/native-stack": "^7.18.6",
+    "@stripe/stripe-react-native": "0.80.0",
     "@tanstack/react-query": "^5.90.20",
     "nativewind": "^4.2.1",
     "react": "19.2.3",
@@ -79,5 +83,9 @@
     "node": ">=24.15.0 <25",
     "npm": ">=11.12.1 <12"
   },
-  "packageManager": "npm@11.12.1"
+  "packageManager": "npm@11.12.1",
+  "overrides": {
+    "source-map-js": "1.2.2",
+    "object-inspect": "1.13.4"
+  }
 }

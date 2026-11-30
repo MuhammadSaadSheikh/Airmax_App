@@ -22,6 +22,7 @@ import {
   CreateCustomerDto,
   UpdateCustomerDto,
 } from './dto/customer.dto';
+import { Audited, byStatus } from '../common/audit/audit';
 
 @Controller('customers')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -30,6 +31,7 @@ export class CustomersController {
 
   @Post()
   @Roles(Role.ADMIN)
+  @Audited('CUSTOMER_CREATED', 'CUSTOMER')
   create(@Body() input: CreateCustomerDto) {
     return this.customers.createCustomer(input);
   }
@@ -49,6 +51,13 @@ export class CustomersController {
 
   @Patch(':id/status')
   @Roles(Role.ADMIN)
+  @Audited(
+    byStatus(
+      { ACTIVE: 'CUSTOMER_ACTIVATED', SUSPENDED: 'CUSTOMER_SUSPENDED' },
+      'CUSTOMER_DEACTIVATED',
+    ),
+    'CUSTOMER',
+  )
   changeStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: ChangeCustomerStatusDto,
@@ -58,6 +67,7 @@ export class CustomersController {
   }
 
   @Patch(':id')
+  @Audited('CUSTOMER_UPDATED', 'CUSTOMER')
   update(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @CurrentUser() actor: AuthUser,

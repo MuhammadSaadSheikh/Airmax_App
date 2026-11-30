@@ -26,12 +26,12 @@ export function Logout() {
       <button
         disabled={busy}
         onClick={logout}
-        className="mt-6 px-4 text-sm text-[#00c8ff]"
+        className="mt-6 px-4 text-sm text-blue-600"
       >
         {busy ? 'Signing out…' : 'Sign out'}
       </button>
       {error && (
-        <p role="alert" className="mt-3 text-sm text-rose-400">
+        <p role="alert" className="mt-3 text-sm text-rose-600">
           {error}
         </p>
       )}

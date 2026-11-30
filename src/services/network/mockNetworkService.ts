@@ -35,6 +35,9 @@ export interface CurrentPlan {
   expiryDate: string;
   remainingDays: number;
   billingCycle?: string;
+  /** No end date: the subscription renews until cancelled. */
+  openEnded?: boolean;
+  expired?: boolean;
 }
 
 export type ServiceAlertTone = 'info' | 'warning' | 'danger';

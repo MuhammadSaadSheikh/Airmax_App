@@ -1,4 +1,8 @@
 import {
+  NotifyCustomer,
+  paymentChanged,
+} from '../notifications/notify-customer';
+import {
   Body,
   Controller,
   Get,
@@ -24,6 +28,7 @@ import {
   RefundPaymentDto,
 } from './dto/payment.dto';
 import { PaymentsService } from './payments.service';
+import { Audited } from '../common/audit/audit';
 
 @Controller('payments')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -46,6 +51,8 @@ export class PaymentsController {
   }
   @Post()
   @Roles(Role.ADMIN)
+  @Audited('PAYMENT_RECORDED', 'PAYMENT')
+  @NotifyCustomer(paymentChanged)
   create(
     @Body() input: CreatePaymentDto,
     @Headers('idempotency-key') key: string | undefined,
@@ -55,6 +62,8 @@ export class PaymentsController {
   }
   @Post(':id/confirm')
   @Roles(Role.ADMIN)
+  @Audited('PAYMENT_CONFIRMED', 'PAYMENT')
+  @NotifyCustomer(paymentChanged)
   confirm(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: ConfirmPaymentDto,
@@ -64,6 +73,8 @@ export class PaymentsController {
   }
   @Patch(':id/refund')
   @Roles(Role.ADMIN)
+  @Audited('PAYMENT_REFUNDED', 'PAYMENT')
+  @NotifyCustomer(paymentChanged)
   refund(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() input: RefundPaymentDto,

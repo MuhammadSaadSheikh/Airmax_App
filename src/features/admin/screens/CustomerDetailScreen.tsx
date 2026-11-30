@@ -11,7 +11,6 @@ import {
   CustomerSubscriptionCard,
 } from '@/features/admin/components';
 import type { AdminStackParamList } from '@/navigation';
-import { environment } from '@/config/environment';
 import {
   adminActionPermissions,
   adminAuditEvents,
@@ -153,32 +152,30 @@ export default function CustomerDetailScreen({ navigation, route }: Props) {
       <SectionTitle title="Latest subscription" />
       <CustomerSubscriptionCard subscription={customer.latestSubscription} />
 
-      {environment.useMockApi ? (
-        <>
-          <SectionTitle title="Administrative actions" />
-          <CustomerActionPanel
-            customer={customer}
-            loading={activateMutation.isPending || suspendMutation.isPending}
-            onActivate={confirmActivation}
-            onSuspend={confirmSuspension}
-            onEdit={() =>
-              navigation.navigate('CustomerEdit', { id: customer.id })
-            }
-            onChangePackage={() =>
-              navigation.navigate('CustomerPackageChange', {
-                id: customer.id,
-              })
-            }
-          />
-          {activateMutation.isError || suspendMutation.isError ? (
-            <AppText accessibilityRole="alert" style={styles.error}>
-              {actionError instanceof Error
-                ? actionError.message
-                : 'The customer action could not be completed.'}
-            </AppText>
-          ) : null}
-        </>
-      ) : null}
+      <>
+        <SectionTitle title="Administrative actions" />
+        <CustomerActionPanel
+          customer={customer}
+          loading={activateMutation.isPending || suspendMutation.isPending}
+          onActivate={confirmActivation}
+          onSuspend={confirmSuspension}
+          onEdit={() =>
+            navigation.navigate('CustomerEdit', { id: customer.id })
+          }
+          onChangePackage={() =>
+            navigation.navigate('CustomerPackageChange', {
+              id: customer.id,
+            })
+          }
+        />
+        {activateMutation.isError || suspendMutation.isError ? (
+          <AppText accessibilityRole="alert" style={styles.error}>
+            {actionError instanceof Error
+              ? actionError.message
+              : 'The customer action could not be completed.'}
+          </AppText>
+        ) : null}
+      </>
     </AppScreen>
   );
 }

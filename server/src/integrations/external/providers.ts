@@ -25,6 +25,8 @@ export interface PaymentProvider {
     idempotencyKey: string;
   }): Promise<ProviderPayment>;
   verifyPayment(reference: string): Promise<ProviderPayment>;
+  /** Cancels an open payment; resolves with its state afterwards. */
+  cancelPayment(reference: string): Promise<ProviderPayment>;
   refundPayment(reference: string, idempotencyKey: string): Promise<void>;
   handleWebhook(body: Buffer, signature: string): PaymentEvent | null;
 }
@@ -40,6 +42,8 @@ export interface PushProvider {
     title: string,
     message: string,
     eventId: string,
+    /** String key/values the app reads when the notification is opened. */
+    data?: Record<string, string>,
   ): Promise<void>;
 }
 export interface StorageProvider {

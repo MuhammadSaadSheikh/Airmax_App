@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { AppText, SecondaryButton, TextField } from '@/components';
+import { AppText, DateField, SecondaryButton } from '@/components';
 import type { ReportRangePreset } from '@/features/admin/reports.filters';
 import type { ReportFilterOption } from '@/services/api/reports.models';
 import { animation, colors, radius, spacing, typography } from '@/theme';
@@ -62,20 +62,18 @@ export function ReportFilterBar({
       </ScrollView>
       {value === 'custom' ? (
         <View style={styles.custom}>
-          <TextField
+          <DateField
             label="From date"
-            value={customFrom}
-            placeholder="YYYY-MM-DD"
-            autoCapitalize="none"
-            onChangeText={onCustomFromChange}
+            value={customFrom ?? ''}
+            onChange={next => onCustomFromChange?.(next)}
+            maximumDate={new Date()}
           />
-          <TextField
+          <DateField
             label="To date"
-            value={customTo}
-            placeholder="YYYY-MM-DD"
-            autoCapitalize="none"
+            value={customTo ?? ''}
             error={customError}
-            onChangeText={onCustomToChange}
+            onChange={next => onCustomToChange?.(next)}
+            maximumDate={new Date()}
           />
           <SecondaryButton
             title="Apply dates"
@@ -147,10 +145,10 @@ const styles = StyleSheet.create({
   },
   selected: {
     borderColor: colors.primary,
-    backgroundColor: colors.surfaceSelected,
+    backgroundColor: colors.primary,
   },
   label: { ...typography.label, color: colors.muted },
-  selectedLabel: { color: colors.primary },
+  selectedLabel: { color: colors.textOnAccent },
   pressed: { opacity: animation.opacity.pressed },
   custom: { marginBottom: spacing.lg },
   chipSection: { marginBottom: spacing.md },

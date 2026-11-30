@@ -8,7 +8,9 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
+  ValidateIf,
   MinLength,
 } from 'class-validator';
 import { PackageResponseDto } from '../../packages/dto/package.dto';
@@ -27,6 +29,16 @@ export class ChangeSubscriptionPackageDto {
 
 export class CancelSubscriptionDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(500) reason?: string;
+}
+
+/** PPP secret name on the router; null unlinks the account. */
+export class LinkNetworkAccountDto {
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @Matches(/^[A-Za-z0-9._@-]{1,64}$/, {
+    message: 'pppoeUsername must be 1-64 letters, digits, . _ @ or -',
+  })
+  pppoeUsername!: string | null;
 }
 
 export const subscriptionInclude = {
@@ -77,6 +89,9 @@ export class SubscriptionResponseDto {
   readonly startsAt: Date;
   readonly endsAt: Date | null;
   readonly cancelledAt: Date | null;
+  readonly pppoeUsername: string | null;
+  /** What the router last confirmed; null until the first sync. */
+  readonly routerEnabled: boolean | null;
   readonly package: PackageResponseDto;
   readonly history: SubscriptionHistoryResponseDto[];
   readonly createdAt: Date;
@@ -90,6 +105,8 @@ export class SubscriptionResponseDto {
     this.startsAt = subscription.startsAt;
     this.endsAt = subscription.endsAt;
     this.cancelledAt = subscription.cancelledAt;
+    this.pppoeUsername = subscription.pppoeUsername;
+    this.routerEnabled = subscription.routerEnabled;
     this.package = new PackageResponseDto(subscription.package);
     this.history = subscription.history.map(
       item => new SubscriptionHistoryResponseDto(item),

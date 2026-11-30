@@ -1,6 +1,6 @@
 import { EmailOtpService } from './email-otp.service';
 import { Module } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { MikroTikModule } from '../mikrotik/mikrotik.module';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { OTP_DELIVERY_PROVIDER } from '../../common/security/otp-delivery.provider';
@@ -13,6 +13,8 @@ import {
   STORAGE_PROVIDER,
 } from './providers';
 import { StripePaymentProvider } from './stripe-payment.provider';
+import { FcmPushProvider } from './fcm-push.provider';
+import { AndroidGatewaySmsProvider } from './android-sms-gateway.provider';
 import {
   CommunicationService,
   ExternalOtpDeliveryProvider,
@@ -27,24 +29,40 @@ import { S3StorageProvider, StorageService } from './storage.service';
 import { ExternalPaymentService } from './external-payment.service';
 import { WebhookService } from './webhook.service';
 import {
+  CustomerCheckoutController,
   ExternalPaymentController,
   ExternalWebhookController,
 } from './external.controller';
 @Module({
-  controllers: [ExternalPaymentController, ExternalWebhookController],
+  imports: [MikroTikModule],
+  controllers: [
+    ExternalPaymentController,
+    CustomerCheckoutController,
+    ExternalWebhookController,
+  ],
   providers: [
     EmailOtpService,
     ExternalConfig,
     StripePaymentProvider,
     ResendEmailProvider,
     TwilioSmsProvider,
+    AndroidGatewaySmsProvider,
     ExternalOtpDeliveryProvider,
     OneSignalPushProvider,
+    FcmPushProvider,
     S3StorageProvider,
     { provide: PAYMENT_PROVIDER, useExisting: StripePaymentProvider },
     { provide: EMAIL_PROVIDER, useExisting: ResendEmailProvider },
     { provide: SMS_PROVIDER, useExisting: TwilioSmsProvider },
-    { provide: PUSH_PROVIDER, useExisting: OneSignalPushProvider },
+    {
+      provide: PUSH_PROVIDER,
+      inject: [ExternalConfig, OneSignalPushProvider, FcmPushProvider],
+      useFactory: (
+        config: ExternalConfig,
+        oneSignal: OneSignalPushProvider,
+        fcm: FcmPushProvider,
+      ) => (config.get('PUSH_PROVIDER') === 'fcm' ? fcm : oneSignal),
+    },
     { provide: STORAGE_PROVIDER, useExisting: S3StorageProvider },
     {
       provide: OTP_DELIVERY_PROVIDER,
@@ -57,7 +75,6 @@ import {
     WebhookService,
     JwtAuthGuard,
     RolesGuard,
-    ThrottlerGuard,
   ],
   exports: [
     EmailOtpService,
@@ -67,6 +84,8 @@ import {
     ExternalNotificationService,
     StorageService,
     ExternalPaymentService,
+    ExternalConfig,
+    PUSH_PROVIDER,
   ],
 })
 export class ExternalModule {}

@@ -8,13 +8,30 @@ import {
   Surface,
 } from '@/components';
 import type { CurrentPlan } from '@/services/network';
-import { colors, money, radius, spacing, typography } from '@/theme';
+import {
+  colors,
+  formatDate,
+  money,
+  radius,
+  spacing,
+  typography,
+} from '@/theme';
 
 interface CurrentPlanCardProps {
   plan: CurrentPlan;
   onUpgrade: () => void;
   onRenew: () => void;
   onViewDetails?: () => void;
+}
+
+// A past expiry reads as expired, not as "0 days left"; a subscription with
+// no end date renews until cancelled, so it never "ends today".
+function remainingLabel(plan: CurrentPlan) {
+  if (plan.remainingDays > 0) return `${plan.remainingDays} days left`;
+  if (plan.openEnded) return 'No expiry';
+  if (plan.expired || new Date(plan.expiryDate).getTime() < Date.now())
+    return 'Expired';
+  return 'Ends today';
 }
 
 function CurrentPlanCardComponent({
@@ -39,7 +56,7 @@ function CurrentPlanCardComponent({
           </View>
         </View>
         <View style={styles.daysPill}>
-          <AppText style={styles.days}>{plan.remainingDays} days left</AppText>
+          <AppText style={styles.days}>{remainingLabel(plan)}</AppText>
         </View>
       </View>
 
@@ -62,9 +79,14 @@ function CurrentPlanCardComponent({
             {money(plan.monthlyPrice)}
           </AppText>
         </View>
-        <View accessible accessibilityLabel={`Expires ${plan.expiryDate}`}>
+        <View
+          accessible
+          accessibilityLabel={`Expires ${formatDate(plan.expiryDate)}`}
+        >
           <AppText style={styles.metricLabel}>EXPIRES</AppText>
-          <AppText style={styles.metricValue}>{plan.expiryDate}</AppText>
+          <AppText style={styles.metricValue}>
+            {formatDate(plan.expiryDate)}
+          </AppText>
         </View>
       </View>
 

@@ -73,7 +73,22 @@ describe('Phase 4.4G production dashboard summary', () => {
       billingCycle: 'monthly',
       expiryDate: '1 Sept 2026',
       remainingDays: 3,
+      openEnded: false,
+      expired: false,
     });
+  });
+
+  it('marks a subscription without an end date as open-ended', () => {
+    expect(
+      dashboardPlan({
+        ...currentPackage,
+        subscription: {
+          ...currentPackage.subscription,
+          expiryDate: 'No scheduled expiry',
+          remainingDays: 0,
+        },
+      }),
+    ).toMatchObject({ openEnded: true, expiryDate: 'No scheduled expiry' });
   });
 
   it('derives alerts only from production billing and complaint data', () => {

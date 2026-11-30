@@ -190,3 +190,23 @@ The following list excludes the staged, frozen Phase 4.4 admin changes.
 
 This is ready for code review. Live customer/device acceptance and the missing
 server-side history pagination remain as described above.
+
+## Customer card checkout
+
+Live builds now offer a card method when `GET /checkout/config` reports
+checkout as enabled (server `PAYMENT_PROVIDER=stripe` plus
+`PAYMENT_PUBLISHABLE_KEY`). Paying calls `POST /checkout/invoices/:id`, opens
+Stripe's native PaymentSheet (`@stripe/stripe-react-native`, pinned to 0.80.0)
+with the returned client secret, then polls `GET /payments/:id` briefly. The
+receipt shows "completed" once the verified webhook has settled the payment, or
+"pending" if settlement takes longer. Closing the sheet charges nothing, and a
+second attempt resumes the same pending payment. Card data never reaches AIRMAX
+servers.
+
+Native setup still required before a device build:
+
+- iOS: run `bundle exec pod install` in `ios/` to add the Stripe pods.
+- Redirect-based payment methods need a `returnURL` deep link scheme, which is
+  not configured yet; card payments do not need it.
+- The Stripe SDK's own test matrix targets React Native 0.81; build and run the
+  sheet on both platforms against Stripe test mode before release.

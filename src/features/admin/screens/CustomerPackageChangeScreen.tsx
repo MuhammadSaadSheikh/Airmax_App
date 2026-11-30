@@ -16,7 +16,6 @@ import {
   MockActionNotice,
 } from '@/features/admin/components';
 import type { AdminStackParamList } from '@/navigation';
-import { environment } from '@/config/environment';
 import {
   adminActionPermissions,
   adminAuditEvents,
@@ -47,7 +46,6 @@ export default function CustomerPackageChangeScreen({
   const packagesQuery = useQuery({
     queryKey: queryKeys.adminCustomerPackageOptions,
     queryFn: customersService.listPackageOptions,
-    enabled: environment.useMockApi,
   });
 
   const currentPackageId = customerQuery.data?.latestSubscription?.package.id;
@@ -77,18 +75,6 @@ export default function CustomerPackageChangeScreen({
       navigation.goBack();
     },
   });
-
-  if (!environment.useMockApi) {
-    return (
-      <AppScreen>
-        <AppHeader title="Change package" showBack />
-        <ErrorState
-          title="Mock action unavailable"
-          message="Package changes are available in mock mode only."
-        />
-      </AppScreen>
-    );
-  }
 
   if (customerQuery.isPending || packagesQuery.isPending) {
     return (

@@ -5,6 +5,7 @@ const { POST, DELETE } = require('../app/api/session/route.ts');
 const routes = require('../app/api/backend/[...path]/route.ts');
 const {
   getSession,
+  ROLE_RECHECK_MS,
   SESSION_COOKIE,
   adminRequest,
   login,
@@ -81,7 +82,7 @@ test('login consumes envelope, sets opaque HttpOnly session, and never returns J
   assert.equal(cookie.options.httpOnly, true);
   assert.equal(cookie.options.sameSite, 'lax');
   assert.notEqual(cookie.value, tokens.accessToken);
-  assert.equal(getSession(cookie.value).user.role, 'ADMIN');
+  assert.equal((await getSession(cookie.value)).user.role, 'ADMIN');
 });
 
 test('customer login is rejected and its refresh token is revoked', async () => {
@@ -151,16 +152,22 @@ for (const [name, path, data] of [
   test(`${name} loads through authenticated proxy with the frozen envelope`, async () => {
     await signIn();
     const fetch = global.fetch;
-    global.fetch = (url, init) =>
-      String(url).endsWith(path)
-        ? Promise.resolve(envelope(data))
-        : fetch(url, init);
+    global.fetch = (url, init) => {
+      if (!String(url).endsWith(path)) return fetch(url, init);
+      calls.push({ path: new URL(url).pathname.replace('/api/v1', ''), init });
+      return Promise.resolve(envelope(data));
+    };
     const response = await proxy('GET', path);
     assert.equal(response.status, 200);
     assert.deepEqual((await response.json()).data, data);
+    // The role was confirmed at login, so the proxied call goes straight through.
     assert.equal(
-      calls.find(call => call.path === '/users/me').init.headers.Authorization,
+      calls.find(call => call.path === path).init.headers.Authorization,
       'Bearer access-secret',
+    );
+    assert.equal(
+      calls.some(call => call.path === '/users/me'),
+      false,
     );
     assert.equal(response.headers.get('cache-control'), 'no-store');
   });
@@ -191,7 +198,7 @@ test('cursor metadata survives proxy and mutations send only intended body', asy
     200,
   );
   assert.equal(
-    (await proxy('GET', '/admin/customers?search=unsupported')).status,
+    (await proxy('GET', '/admin/payments?search=unsupported')).status,
     400,
   );
 });
@@ -217,14 +224,14 @@ test('parallel expired requests rotate refresh token exactly once', async () => 
     Array.from({ length: 5 }, () => adminRequest(id, '/admin/customers')),
   );
   assert.equal(rotations, 1);
-  assert.equal(getSession(id).refreshToken, 'new-refresh');
+  assert.equal((await getSession(id)).refreshToken, 'new-refresh');
 });
 
 test('expired refresh and changed administrator role invalidate local sessions', async () => {
   const id = await signIn();
   global.fetch = async () => denied(401);
   await assert.rejects(adminRequest(id, '/admin/customers'), { status: 401 });
-  assert.throws(() => getSession(id), { status: 401 });
+  await assert.rejects(getSession(id), { status: 401 });
   global.fetch = async url =>
     envelope(
       String(url).endsWith('/auth/login')
@@ -232,15 +239,22 @@ test('expired refresh and changed administrator role invalidate local sessions',
         : { ...user, role: 'CUSTOMER' },
     );
   const next = await login('admin', 'password');
+  // Age the last role confirmation so the next request re-checks /users/me.
+  const { sessionStore } = require('../lib/session-store.ts');
+  const stale = await getSession(next);
+  await sessionStore().set(next, {
+    ...stale,
+    verifiedAt: Date.now() - ROLE_RECHECK_MS,
+  });
   await assert.rejects(adminRequest(next, '/admin/customers'), { status: 403 });
-  assert.throws(() => getSession(next), { status: 401 });
+  await assert.rejects(getSession(next), { status: 401 });
 });
 
 test('logout revokes refresh token, clears cookie and invalidates session', async () => {
   const id = await signIn();
   assert.equal((await DELETE(request('DELETE'))).status, 204);
   assert.equal(jar.has(SESSION_COOKIE), false);
-  assert.throws(() => getSession(id), { status: 401 });
+  await assert.rejects(getSession(id), { status: 401 });
   assert.equal(
     JSON.parse(calls.at(-1).init.body).refreshToken,
     'refresh-secret',
