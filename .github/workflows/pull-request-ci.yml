@@ -64,6 +64,8 @@ jobs:
     env:
       NODE_ENV: test
       DATABASE_URL: postgresql://airmax_ci:airmax_ci@localhost:5432/airmax_ci
+      # Config validation requires it; the tests never connect to Redis.
+      REDIS_URL: redis://localhost:6379
     steps:
       - name: Check out source without persisted credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

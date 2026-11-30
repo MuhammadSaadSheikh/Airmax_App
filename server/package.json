@@ -23,7 +23,7 @@
     "db:backup:evidence:validate": "node scripts/database/validate-backup-evidence.js",
     "test:database": "node --test test/database-schema.test.js",
     "test": "npm run build && node --test test/*.test.js",
-    "ci:check": "npm run typecheck && npm run lint && npm run format:check && npm run prisma:validate && npm run prisma:generate && npm test"
+    "ci:check": "npm run prisma:validate && npm run prisma:generate && npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1127.0",
