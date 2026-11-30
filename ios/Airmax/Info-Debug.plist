@@ -43,6 +43,7 @@
 		<string>Manrope_800ExtraBold.ttf</string>
 		<string>Manrope_700Bold.ttf</string>
 		<string>SpaceGrotesk_700Bold.ttf</string>
+		<string>Ionicons.ttf</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
